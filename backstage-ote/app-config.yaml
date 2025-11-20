@@ -26,6 +26,8 @@ backend:
       user: ${DB_DEV_USER}
       password: ${DB_DEV_PASSWORD}
       database: ${DB_DEV_NAME}
+      ssl:
+        rejectUnauthorized: false
     cache:
       store: memory 
 
@@ -53,11 +55,19 @@ auth:
       development:
         clientId: ${GITHUB_CLIENT_ID}
         clientSecret: ${GITHUB_CLIENT_SECRET}
+        signIn:
+          resolvers:
+            - resolver: emailMatchingUserEntityProfileEmail
+            - resolver: usernameMatchingUserEntityName
 
     gitlab:
       development:
         clientId: ${GITLAB_CLIENT_ID}
         clientSecret: ${GITLAB_CLIENT_SECRET}
+        signIn:
+          resolvers:
+            - resolver: emailMatchingUserEntityProfileEmail
+            - resolver: usernameMatchingUserEntityName
 
 
 #scaffolder:
