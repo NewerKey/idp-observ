@@ -21,13 +21,11 @@ backend:
   database:
     client: pg
     connection:
-      host: ${DB_DEV_HOST}
-      port: ${DB_DEV_PORT}
-      user: ${DB_DEV_USER}
-      password: ${DB_DEV_PASSWORD}
-      database: ${DB_DEV_NAME}
-      ssl:
-        rejectUnauthorized: false
+      host: ${POSTGRES_HOST}
+      port: ${POSTGRES_PORT}
+      user: ${POSTGRES_USER}
+      password: ${POSTGRES_PASSWORD}
+      database: ${POSTGRES_DB_NAME}
     cache:
       store: memory 
 
