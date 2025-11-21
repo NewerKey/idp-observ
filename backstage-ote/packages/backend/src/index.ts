@@ -19,8 +19,6 @@ backend.add(import('@backstage/plugin-techdocs-backend'));
 
 // auth plugin
 backend.add(import('@backstage/plugin-auth-backend'));
-backend.add(import('@backstage/plugin-auth-backend-module-gitlab-provider'));
-backend.add(import('@backstage/plugin-auth-backend-module-github-provider'));
 import { authProvidersExtensionPoint, createOAuthProviderFactory } from '@backstage/plugin-auth-node';
 import { githubAuthenticator } from '@backstage/plugin-auth-backend-module-github-provider';
 import { gitlabAuthenticator } from '@backstage/plugin-auth-backend-module-gitlab-provider';
@@ -78,7 +76,7 @@ export const customGitlabAuth = createBackendModule({
             deps: { providers: authProvidersExtensionPoint },
             async init({ providers }) {
                 providers.registerProvider({
-                    providerId: 'github',
+                    providerId: 'gitlab',
                     factory: createOAuthProviderFactory({
                         authenticator: gitlabAuthenticator,
                         async signInResolver(info, ctx) {

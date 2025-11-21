@@ -34,18 +34,6 @@ integrations:
   publisher:
     type: 'local' # Alternatives - 'googleGcs' or 'awsS3'. Read documentation for using alternatives.
 
-auth:
-  environment: development
-  providers:
-    github:
-      development:
-        clientId: ${GITHUB_CLIENT_ID}
-        clientSecret: ${GITHUB_CLIENT_SECRET}
-
-    gitlab:
-      development:
-        clientId: ${GITLAB_CLIENT_ID}
-        clientSecret: ${GITLAB_CLIENT_SECRET}
 
 #scaffolder:
   # see https://backstage.io/docs/features/software-templates/configuration for software template options
