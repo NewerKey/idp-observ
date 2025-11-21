@@ -21,7 +21,95 @@ backend.add(import('@backstage/plugin-techdocs-backend'));
 backend.add(import('@backstage/plugin-auth-backend'));
 backend.add(import('@backstage/plugin-auth-backend-module-gitlab-provider'));
 backend.add(import('@backstage/plugin-auth-backend-module-github-provider'));
+import { authProvidersExtensionPoint, createOAuthProviderFactory } from '@backstage/plugin-auth-node';
+import { githubAuthenticator } from '@backstage/plugin-auth-backend-module-github-provider';
+import { gitlabAuthenticator } from '@backstage/plugin-auth-backend-module-gitlab-provider';
+import { createBackendModule } from '@backstage/backend-plugin-api';
+import { stringifyEntityRef } from '@backstage/catalog-model';
 
+// Custom Github Auth Provider
+export const customGithubAuth = createBackendModule({
+    pluginId: 'auth',
+    moduleId: 'githubProvider',
+    register(reg) {
+        reg.registerInit({
+            deps: { providers: authProvidersExtensionPoint },
+            async init({ providers }) {
+                providers.registerProvider({
+                    providerId: 'github',
+                    factory: createOAuthProviderFactory({
+                        authenticator: githubAuthenticator,
+                        async signInResolver(info, ctx) {
+                           const { profile: { email } } = info;
+
+                           if (!email) {
+                            throw new Error('User profile has no email');
+                           }
+
+                           const [userId] = email.split('@');
+
+                           const userEntity = stringifyEntityRef({
+                            kind: 'User',
+                            namespace: 'default',
+                            name: userId,
+                           })
+
+                           return ctx.issueToken({
+                            claims: {
+                                sub: userEntity,
+                                ent: [userEntity],
+                            }
+                           })
+                        },
+                    }),
+                });
+            },
+        });
+    },
+});
+backend.add(customGithubAuth);
+
+// Custom Gitlab Auth Provider
+export const customGitlabAuth = createBackendModule({
+    pluginId: 'auth',
+    moduleId: 'gitlabProvider',
+    register(reg) {
+        reg.registerInit({
+            deps: { providers: authProvidersExtensionPoint },
+            async init({ providers }) {
+                providers.registerProvider({
+                    providerId: 'github',
+                    factory: createOAuthProviderFactory({
+                        authenticator: gitlabAuthenticator,
+                        async signInResolver(info, ctx) {
+                           const { profile: { email } } = info;
+
+                           if (!email) {
+                            throw new Error('User profile has no email');
+                           }
+
+                           const [userId] = email.split('@');
+
+                           const userEntity = stringifyEntityRef({
+                            kind: 'User',
+                            namespace: 'default',
+                            name: userId,
+                           })
+
+                           return ctx.issueToken({
+                            claims: {
+                                sub: userEntity,
+                                ent: [userEntity],
+                            }
+                           })
+                        },
+                    }),
+                });
+            },
+        });
+    },
+});
+backend.add(customGitlabAuth);
 
 // catalog plugin
 backend.add(import('@backstage/plugin-catalog-backend'));

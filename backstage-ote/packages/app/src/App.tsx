@@ -59,20 +59,26 @@ const app = createApp({
     });
   },
   components: {
-    SignInPage: props => <SignInPage {...props} auto providers={[
-      {
-        id: 'github-auth-provider',
-        title: 'GitHub',
-        message: 'Sign in using GitHub',
-        apiRef: githubAuthApiRef
-      },
-      {
-        id: 'gitlab-auth-provider',
-        title: 'GitHub',
-        message: 'Sign in using GitHub',
-        apiRef: gitlabAuthApiRef
-      }
-    ]} />,
+    SignInPage: props => (
+      <SignInPage
+        {...props}
+        auto
+        providers={[
+          {
+            id: 'github-auth-provider',
+            title: 'GitHub',
+            message: 'Sign in using GitHub',
+            apiRef: githubAuthApiRef,
+          },
+          {
+            id: 'gitlab-auth-provider',
+            title: 'GitLab',
+            message: 'Sign in using GitLab',
+            apiRef: gitlabAuthApiRef
+          }
+        ]}
+      />
+    ),
   },
 });
 

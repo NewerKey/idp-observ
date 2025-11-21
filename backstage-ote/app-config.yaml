@@ -17,18 +17,6 @@ backend:
     methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
     credentials: true
 
-
-  database:
-    client: pg
-    connection:
-      host: ${POSTGRES_HOST}
-      port: ${POSTGRES_PORT}
-      user: ${POSTGRES_USER}
-      password: ${POSTGRES_PASSWORD}
-      database: ${POSTGRES_DB_NAME}
-    cache:
-      store: memory 
-
 integrations:
   github:
     - host: github.com
@@ -53,20 +41,11 @@ auth:
       development:
         clientId: ${GITHUB_CLIENT_ID}
         clientSecret: ${GITHUB_CLIENT_SECRET}
-        signIn:
-          resolvers:
-            - resolver: emailMatchingUserEntityProfileEmail
-            - resolver: usernameMatchingUserEntityName
 
     gitlab:
       development:
         clientId: ${GITLAB_CLIENT_ID}
         clientSecret: ${GITLAB_CLIENT_SECRET}
-        signIn:
-          resolvers:
-            - resolver: emailMatchingUserEntityProfileEmail
-            - resolver: usernameMatchingUserEntityName
-
 
 #scaffolder:
   # see https://backstage.io/docs/features/software-templates/configuration for software template options
