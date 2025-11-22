@@ -24,7 +24,7 @@ auth:
     github:
       development:
         clientId: ${GITHUB_CLIENT_ID}
-        clientSecret: ${GITHUB_CLIENT-SECRET}
+        clientSecret: ${GITHUB_CLIENT_SECRET}
     gitlab:
       development:
         clientId: ${GITLAB_CLIENT_ID}
