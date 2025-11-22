@@ -12,6 +12,15 @@ if (result.error) {
 
 
 import { createBackend } from '@backstage/backend-defaults';
+import { createBackendModule } from '@backstage/backend-plugin-api'; // 1. Add this import
+import { githubAuthenticator } from '@backstage/plugin-auth-backend-module-github-provider';
+import {
+  authProvidersExtensionPoint, 
+  createOAuthProviderFactory,
+} from '@backstage/plugin-auth-node';
+import { stringifyEntityRef } from '@backstage/catalog-model';
+import { gitlabAuthenticator } from '@backstage/plugin-auth-backend-module-gitlab-provider';
+
 
 const backend = createBackend();
 
@@ -32,6 +41,77 @@ backend.add(import('@backstage/plugin-techdocs-backend'));
 backend.add(import('@backstage/plugin-auth-backend'));
 backend.add(import('@backstage/plugin-auth-backend-module-gitlab-provider'));
 backend.add(import('@backstage/plugin-auth-backend-module-github-provider'));
+
+// Custom Auth module
+const customAuth = createBackendModule({
+  pluginId: 'auth',
+  moduleId: 'custom-auth-provider',
+  register(reg) {
+    reg.registerInit({
+      deps: { providers: authProvidersExtensionPoint },
+      async init({ providers }) {
+        
+        // --- 2. Register GitHub ---
+        providers.registerProvider({
+          providerId: 'github',
+          factory: createOAuthProviderFactory({
+            authenticator: githubAuthenticator,
+            async signInResolver(info, ctx) {
+              console.log('User attempting login:', info.result.fullProfile);
+              //const { result: { fullProfile } } = info;
+              
+              // GitHub Resolver Strategy
+              // Map everyone to 'guest' user 
+              const userEntity = stringifyEntityRef({
+                kind: 'User',
+                namespace: 'default',
+                name: 'guest',
+              });
+
+              return ctx.issueToken({
+                claims: {
+                  sub: userEntity,
+                  ent: [userEntity],
+                },
+              });
+            },
+          }),
+        });
+
+        // --- 3. Register GitLab ---
+        providers.registerProvider({
+          providerId: 'gitlab',
+          factory: createOAuthProviderFactory({
+            authenticator: gitlabAuthenticator,
+            async signInResolver(info, ctx) {
+              console.log('User attempting login:', info.result.fullProfile);
+              //const { result: { fullProfile } } = info;
+
+              // GitLab Resolver Strategy
+              //const userId = fullProfile.username || 'unknown';
+              
+              const userEntity = stringifyEntityRef({
+                kind: 'User',
+                namespace: 'default',
+                name: 'guest',
+              });
+
+              return ctx.issueToken({
+                claims: {
+                  sub: userEntity,
+                  ent: [userEntity],
+                },
+              });
+            },
+          }),
+        });
+        
+      },
+    });
+  },
+});
+
+backend.add(customAuth)
 
 
 // catalog plugin
