@@ -20,14 +20,14 @@ backend:
 integrations:
   github:
     - host: github.com
-      token: ${IDP_GITHUB_TOKEN}
+      token: ${GITHUB_TOKEN}
   
   gitlab:
     - host: gitlab.com
-      token: ${IDP_GITLAB_TOKEN}
+      token: ${GITLAB_TOKEN}
 
 #proxy:
-
+techdocs:
   builder: 'local' # Alternatives - 'external'
   generator:
     runIn: 'docker' # Alternatives - 'local'
