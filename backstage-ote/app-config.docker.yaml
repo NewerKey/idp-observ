@@ -1,4 +1,8 @@
+app:
+  baseUrl: hhtp://localhost:7007
+
 backend:
+  baseUrl: http://localhost:7007
   listen:
     port: 7007
     host: 0.0.0.0 

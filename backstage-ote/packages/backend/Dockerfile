@@ -26,6 +26,8 @@ COPY . .
 
 # Build the TypeScript code and the Backend bundle
 RUN yarn tsc
+RUN yarn --cwd packages/app build
+
 RUN yarn --cwd packages/backend build
 
 # ========================================================
