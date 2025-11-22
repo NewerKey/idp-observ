@@ -1,0 +1,27 @@
+app:
+  baseUrl: http://localhost:7007
+
+backend:
+  baseUrl: http://localhost:7007
+  listen:
+    port: 7007
+    host: 0.0.0.0
+
+cors:
+  origin: http://localhost:7007
+  methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
+  credentials: true
+
+  database:
+    client: pg
+    connection:
+      host: ${POSTGRES_HOST}
+      port: ${POSTGRES_PORT}
+      user: ${POSTGRES_USER}
+      password: ${POSTGRES_PASSWORD}
+    cache:
+      store: memory
+
+techdocs: 
+  generator:
+    runIn: local
