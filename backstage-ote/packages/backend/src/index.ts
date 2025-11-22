@@ -39,8 +39,8 @@ backend.add(import('@backstage/plugin-techdocs-backend'));
 
 // auth plugin
 backend.add(import('@backstage/plugin-auth-backend'));
-backend.add(import('@backstage/plugin-auth-backend-module-gitlab-provider'));
-backend.add(import('@backstage/plugin-auth-backend-module-github-provider'));
+//backend.add(import('@backstage/plugin-auth-backend-module-gitlab-provider'));
+//backend.add(import('@backstage/plugin-auth-backend-module-github-provider'));
 
 // Custom Auth module
 const customAuth = createBackendModule({
