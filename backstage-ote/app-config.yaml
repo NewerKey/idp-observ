@@ -1,5 +1,5 @@
 app:
-  title: idp-observ
+  title: IDP-OTE
   baseUrl: http://localhost:3000
 
 organization:

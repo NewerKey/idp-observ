@@ -1,0 +1,35 @@
+services: 
+# ----------
+# 1. Database Service 
+# -----------
+  idp-postgres:
+    image: postgres:13.2-alpine
+    restart: always
+    environment: 
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    ports:
+      - '5433:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+# --------
+# Backstage App Service 
+# --------
+  backstage:
+    build:
+      context: .
+      dockerfile: packages/backend/Dockerfile
+    ports:
+      - '7007:7007'
+    environment:
+      - GITHUB_CLIENT_ID=${GITHUB_CLIENT_ID}
+      - GITHUB_CLIENT_SECRET=${GITHUB_CLIENT_SECRET}
+      - GITLAB_CLIENT_ID=${GITHUB_CLIENT_ID}
+      - GITLAB_CLIENT_SECRET=${GITLAB_CLIENT_SECRET}
+    depends_on:
+      - idp-postgres
+
+volumes:
+  db-data:
+
