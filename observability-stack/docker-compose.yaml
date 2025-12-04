@@ -1,6 +1,6 @@
 services:
   jaegar:
-    image: jaegartracing/all-in-one:latest
+    image: jaegertracing/all-in-one:latest
     container_name: jaegar
     ports:
       - "16686:16686" #Jaegar UI
