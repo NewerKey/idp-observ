@@ -26,3 +26,11 @@ services:
       - "3100:3000"      # host:container -> avoid clash with Backstage 3000
     depends_on:
       - prometheus
+
+  telemetry-middleware:
+    build: ../telemetry-middleware
+    container_name: telemetry-middleware
+    ports:
+      - "8000:8000"
+    depends_on:
+      - jaegar
