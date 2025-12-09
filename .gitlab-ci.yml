@@ -1,0 +1,33 @@
+stages:
+  - build
+  - test
+  - deploy
+
+# 1) Build stage: placeholder for now
+build-job:
+  stage: build
+  image: alpine:3.19
+  script:
+    - echo "Building project for branch $CI_COMMIT_BRANCH"
+    - echo "TODO add real build steps for Backstage / middleware later"
+
+# 2) Test stage: simple Python syntax check for the middleware
+test-middleware:
+  stage: test
+  image: python:3.11-slim
+  before_script:
+    - pip install --no-cache-dir -r telemetry-middleware/requirements.txt
+  script:
+    - python -m compileall telemetry-middleware
+    - echo "Telemetry middleware syntax OK"
+
+# 3) Deploy stage: dummy deploy to 'production' environment
+deploy-prod:
+  stage: deploy
+  image: alpine:3.19
+  script:
+    - echo "Deploying commit $CI_COMMIT_SHA from branch $CI_COMMIT_BRANCH to 'production'"
+  environment:
+    name: production
+  only:
+    - main
