@@ -1,2 +1,18 @@
-fastapi
-uvicorn[standard]
+# Telemetry Middleware Dependencies
+# Core
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+pydantic==2.5.3
+
+# OpenTelemetry (for later stories)
+opentelemetry-api==1.22.0
+opentelemetry-sdk==1.22.0
+opentelemetry-exporter-otlp==1.22.0
+opentelemetry-instrumentation-fastapi==0.43b0
+
+# Testing
+pytest==7.4.4
+httpx==0.26.0  # For async test client
+
+# Utilities
+python-dotenv==1.0.0

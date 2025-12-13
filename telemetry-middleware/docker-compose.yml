@@ -1,0 +1,44 @@
+services:
+  middleware:
+    build: .
+    container_name: telemetry-middleware
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount app code for hot reload during development
+      - ./app:/app/app:ro
+      # Persist captured payloads
+      - ./captured_payloads:/app/captured_payloads
+    environment:
+      - LOG_LEVEL=INFO
+      # OpenTelemetry config (for TE-11+)
+      - OTEL_SERVICE_NAME=telemetry-middleware
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4317
+    # Enable hot reload for development
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - observability
+
+  # ngrok for exposing webhooks to Jira/GitLab
+  # Requires NGROK_AUTHTOKEN environment variable
+  ngrok:
+    image: ngrok/ngrok:latest
+    container_name: ngrok-tunnel
+    command: http middleware:8000 --log stdout
+    environment:
+      - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN}
+    ports:
+      - "4040:4040" # ngrok web inspector
+    depends_on:
+      - middleware
+    networks:
+      - observability
+
+networks:
+  observability:
+    driver: bridge

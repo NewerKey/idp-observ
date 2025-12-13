@@ -1,0 +1,227 @@
+{
+  "timestamp": 1765651051461,
+  "webhookEvent": "jira:issue_created",
+  "issue_event_type_name": "issue_created",
+  "user": {
+    "self": "https://thesis-experiment.atlassian.net/rest/api/2/user?accountId=623879e4866b810069e272f8",
+    "accountId": "623879e4866b810069e272f8",
+    "avatarUrls": {
+      "48x48": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+      "24x24": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+      "16x16": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+      "32x32": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png"
+    },
+    "displayName": "Yvette Nuerkie Nartey",
+    "active": true,
+    "timeZone": "Europe/Berlin",
+    "accountType": "atlassian"
+  },
+  "issue": {
+    "id": "10259",
+    "self": "https://thesis-experiment.atlassian.net/rest/api/2/issue/10259",
+    "key": "TE-52",
+    "fields": {
+      "statuscategorychangedate": "2025-12-13T19:37:31.498+0100",
+      "issuetype": {
+        "self": "https://thesis-experiment.atlassian.net/rest/api/2/issuetype/10034",
+        "id": "10034",
+        "description": "Tasks track small, distinct pieces of work.",
+        "iconUrl": "https://thesis-experiment.atlassian.net/rest/api/2/universal_avatar/view/type/issuetype/avatar/10318?size=medium",
+        "name": "Task",
+        "subtask": false,
+        "avatarId": 10318,
+        "entityId": "5467387f-6cf5-4a3f-a402-9d5a5f920a22",
+        "hierarchyLevel": 0
+      },
+      "components": [],
+      "timespent": null,
+      "timeoriginalestimate": null,
+      "project": {
+        "self": "https://thesis-experiment.atlassian.net/rest/api/2/project/10033",
+        "id": "10033",
+        "key": "TE",
+        "name": "Thesis Experiment",
+        "projectTypeKey": "software",
+        "simplified": true,
+        "avatarUrls": {
+          "48x48": "https://thesis-experiment.atlassian.net/rest/api/2/universal_avatar/view/type/project/avatar/10422",
+          "24x24": "https://thesis-experiment.atlassian.net/rest/api/2/universal_avatar/view/type/project/avatar/10422?size=small",
+          "16x16": "https://thesis-experiment.atlassian.net/rest/api/2/universal_avatar/view/type/project/avatar/10422?size=xsmall",
+          "32x32": "https://thesis-experiment.atlassian.net/rest/api/2/universal_avatar/view/type/project/avatar/10422?size=medium"
+        }
+      },
+      "description": null,
+      "fixVersions": [],
+      "statusCategory": {
+        "self": "https://thesis-experiment.atlassian.net/rest/api/2/statuscategory/2",
+        "id": 2,
+        "key": "new",
+        "colorName": "blue-gray",
+        "name": "New"
+      },
+      "aggregatetimespent": null,
+      "resolution": null,
+      "timetracking": {},
+      "customfield_10015": null,
+      "security": null,
+      "attachment": [],
+      "aggregatetimeestimate": null,
+      "resolutiondate": null,
+      "workratio": -1,
+      "summary": "Telemetry Webhook Test",
+      "issuerestriction": {
+        "issuerestrictions": {},
+        "shouldDisplay": true
+      },
+      "lastViewed": null,
+      "watches": {
+        "self": "https://thesis-experiment.atlassian.net/rest/api/2/issue/TE-52/watchers",
+        "watchCount": 0,
+        "isWatching": true
+      },
+      "creator": {
+        "self": "https://thesis-experiment.atlassian.net/rest/api/2/user?accountId=623879e4866b810069e272f8",
+        "accountId": "623879e4866b810069e272f8",
+        "avatarUrls": {
+          "48x48": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+          "24x24": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+          "16x16": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+          "32x32": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png"
+        },
+        "displayName": "Yvette Nuerkie Nartey",
+        "active": true,
+        "timeZone": "Europe/Berlin",
+        "accountType": "atlassian"
+      },
+      "subtasks": [],
+      "created": "2025-12-13T19:37:31.286+0100",
+      "reporter": {
+        "self": "https://thesis-experiment.atlassian.net/rest/api/2/user?accountId=623879e4866b810069e272f8",
+        "accountId": "623879e4866b810069e272f8",
+        "avatarUrls": {
+          "48x48": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+          "24x24": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+          "16x16": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+          "32x32": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png"
+        },
+        "displayName": "Yvette Nuerkie Nartey",
+        "active": true,
+        "timeZone": "Europe/Berlin",
+        "accountType": "atlassian"
+      },
+      "customfield_10021": null,
+      "customfield_10000": "{}",
+      "aggregateprogress": {
+        "progress": 0,
+        "total": 0
+      },
+      "priority": {
+        "self": "https://thesis-experiment.atlassian.net/rest/api/2/priority/3",
+        "iconUrl": "https://thesis-experiment.atlassian.net/images/icons/priorities/medium_new.svg",
+        "name": "Medium",
+        "id": "3"
+      },
+      "customfield_10001": null,
+      "labels": [],
+      "environment": null,
+      "customfield_10019": "0|i000gv:",
+      "timeestimate": null,
+      "aggregatetimeoriginalestimate": null,
+      "versions": [],
+      "duedate": null,
+      "progress": {
+        "progress": 0,
+        "total": 0
+      },
+      "votes": {
+        "self": "https://thesis-experiment.atlassian.net/rest/api/2/issue/TE-52/votes",
+        "votes": 0,
+        "hasVoted": false
+      },
+      "issuelinks": [],
+      "assignee": {
+        "self": "https://thesis-experiment.atlassian.net/rest/api/2/user?accountId=623879e4866b810069e272f8",
+        "accountId": "623879e4866b810069e272f8",
+        "avatarUrls": {
+          "48x48": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+          "24x24": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+          "16x16": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+          "32x32": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png"
+        },
+        "displayName": "Yvette Nuerkie Nartey",
+        "active": true,
+        "timeZone": "Europe/Berlin",
+        "accountType": "atlassian"
+      },
+      "updated": "2025-12-13T19:37:31.286+0100",
+      "status": {
+        "self": "https://thesis-experiment.atlassian.net/rest/api/2/status/10033",
+        "description": "",
+        "iconUrl": "https://thesis-experiment.atlassian.net/",
+        "name": "To Do",
+        "id": "10033",
+        "statusCategory": {
+          "self": "https://thesis-experiment.atlassian.net/rest/api/2/statuscategory/2",
+          "id": 2,
+          "key": "new",
+          "colorName": "blue-gray",
+          "name": "New"
+        }
+      }
+    }
+  },
+  "changelog": {
+    "id": "10823",
+    "items": [
+      {
+        "field": "summary",
+        "fieldtype": "jira",
+        "fieldId": "summary",
+        "from": null,
+        "fromString": null,
+        "to": null,
+        "toString": "Telemetry Webhook Test"
+      },
+      {
+        "field": "Status",
+        "fieldtype": "jira",
+        "fieldId": "status",
+        "from": null,
+        "fromString": null,
+        "to": "10033",
+        "toString": "To Do"
+      },
+      {
+        "field": "priority",
+        "fieldtype": "jira",
+        "fieldId": "priority",
+        "from": null,
+        "fromString": null,
+        "to": "3",
+        "toString": "Medium"
+      },
+      {
+        "field": "assignee",
+        "fieldtype": "jira",
+        "fieldId": "assignee",
+        "from": null,
+        "fromString": null,
+        "to": "623879e4866b810069e272f8",
+        "toString": "Yvette Nuerkie Nartey",
+        "tmpFromAccountId": null,
+        "tmpToAccountId": "623879e4866b810069e272f8"
+      },
+      {
+        "field": "reporter",
+        "fieldtype": "jira",
+        "fieldId": "reporter",
+        "from": null,
+        "fromString": null,
+        "to": "623879e4866b810069e272f8",
+        "toString": "Yvette Nuerkie Nartey",
+        "tmpFromAccountId": null,
+        "tmpToAccountId": "623879e4866b810069e272f8"
+      }
+    ]
+  }
+}
