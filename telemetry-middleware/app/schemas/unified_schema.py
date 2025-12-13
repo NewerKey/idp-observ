@@ -8,7 +8,7 @@ OpenTelemetry export.
 """
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Optional, Dict, Any
 
@@ -48,6 +48,11 @@ class EventSource(str, Enum):
     GITLAB = "gitlab"
 
 
+def _utc_now() -> datetime:
+    """Return current UTC time as timezone-aware datetime."""
+    return datetime.now(timezone.utc)
+
+
 @dataclass
 class UnifiedEvent:
     """
@@ -78,7 +83,7 @@ class UnifiedEvent:
     parent_span_id: Optional[str] = None
     
     # === Metadata ===
-    received_at: datetime = field(default_factory=datetime.utcnow)
+    received_at: datetime = field(default_factory=_utc_now)
     project: str = ""
     user: str = ""
     
