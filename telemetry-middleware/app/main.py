@@ -16,6 +16,8 @@ from fastapi import FastAPI
 from opentelemetry import trace
 from app.telemetry import setup_telemetry, shutdown_telemetry
 
+from prometheus_fastapi_instrumentator import Instrumentator
+
 from fastapi.responses import RedirectResponse, PlainTextResponse
 from app.routers import health, webhooks
 
@@ -77,6 +79,10 @@ app = FastAPI(
     version=SERVICE_VERSION,
     lifespan=lifespan
 )
+
+# This is the standard pattern. It instruments the app and exposes /metrics.
+Instrumentator().instrument(app).expose(app)
+logger.info("✅ Prometheus /metrics endpoint exposed")
 
 #routers
 app.include_router(health.router, tags=["Health"])
