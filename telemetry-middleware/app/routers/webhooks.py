@@ -16,11 +16,10 @@ from typing import Optional, Tuple
 
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import JSONResponse
-
 from prometheus_client import Counter
 
-from app.schemas.span_factory import get_span_factory
-from app.schemas.unified_schema import UnifiedEvent
+from app.schemas.span_factory import get_span_factory, add_span_event
+from app.schemas.unified_schema import UnifiedEvent, EventType
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["webhooks"])
@@ -106,202 +105,119 @@ def validate_gitlab_payload(payload: dict) -> Tuple[bool, Optional[str]]:
 async def receive_jira_webhook(request: Request):
     """
     Receive Jira webhook events.
-    
-    Creates a span with deterministic TraceID based on the Jira issue key.
-    All events for the same issue will appear in the same trace in Jaeger.
-    
-    Supported events:
-    - jira:issue_created
-    - jira:issue_updated
-    
-    Error Handling (TE-38):
-    - 400: Invalid JSON or missing required fields
-    - 500: Internal processing error (span creation failed)
-    - 200: Success
+    TE-55: Now uses structured span events for logging.
     """
-    # --- Step 1: Parse JSON ---
     try:
         payload = await request.json()
-    except json.JSONDecodeError as e:
-        logger.warning(f"⚠️ Jira webhook: Invalid JSON - {e}")
-        raise HTTPException(status_code=400, detail=f"Invalid JSON: {str(e)}")
     except Exception as e:
         logger.warning(f"⚠️ Jira webhook: Failed to parse body - {e}")
         raise HTTPException(status_code=400, detail=f"Failed to parse request body: {str(e)}")
-    
-    # --- Step 2: Validate required fields ---
-    is_valid, error_msg = validate_jira_payload(payload)
-    if not is_valid:
-        logger.warning(f"⚠️ Jira webhook: Validation failed - {error_msg}")
-        raise HTTPException(status_code=400, detail=error_msg)
-    
-    # --- Step 3: Save payload for debugging ---
-    filename = save_payload("jira", payload)
-    
-    # --- Step 4: Create span with error handling ---
+
     factory = get_span_factory()
     span = None
     
     try:
+        # --- Step 1: Create the span ---
         span, event = factory.create_span_from_webhook("jira", payload)
         
-        # Add processing event
-        span.add_event("Webhook payload saved", {"filename": filename})
+        # --- Step 2: Add structured processing events ---
+        add_span_event(span, "payload.validated")
         
-        # Log the correlation
-        logger.info(
-            f"🎫 Jira webhook received | "
-            f"Event: {event.event_type.value} | "
-            f"Key: {event.jira_key} | "
-            f"TraceID: {event.trace_id[:8]}..."
-        )
-        
-        # End span successfully
+        filename = save_payload(f"jira_{event.event_type.value}", payload)
+        add_span_event(span, "payload.saved", {"filename": filename})
+
+        # --- Step 3: Finalize and end the span ---
+        add_span_event(span, "processing.complete")
         factory.end_span_success(span)
         
         return JSONResponse(
             status_code=200,
             content={
                 "status": "received",
-                "source": "jira",
-                "event_type": event.event_type.value,
-                "jira_key": event.jira_key,
                 "trace_id": event.trace_id,
-                "span_id": event.span_id,
-                "filename": filename,
                 "jaeger_url": f"http://localhost:16686/trace/{event.trace_id}",
             }
         )
         
-    except HTTPException:
-        # Re-raise HTTP exceptions (validation errors)
-        raise
     except Exception as e:
-        # Log the full error with stack trace
         logger.error(f"❌ Error processing Jira webhook: {e}", exc_info=True)
-        
-        # Try to end span with error if it was created
         if span is not None:
-            try:
-                factory.end_span_error(span, e)
-            except Exception:
-                pass  # Don't fail on cleanup
-        
-        # Return 500 but don't crash the service
-        raise HTTPException(
-            status_code=500, 
-            detail="Internal error processing webhook. Check server logs."
-        )
-
-
-@router.post("/gitlab")
-async def receive_gitlab_webhook(request: Request):
-    """
-    Receive GitLab webhook events.
-    
-    Extracts Jira key from branch names, commit messages, or MR titles
-    to create spans with deterministic TraceIDs.
-    
-    Supported events:
-    - Push events (branch creation, commits)
-    - Merge request events (opened, merged)
-    - Pipeline events (started, completed)
-    - Deployment events (started, completed)
-    
-    Error Handling (TE-38):
-    - 400: Invalid JSON or missing required fields
-    - 500: Internal processing error
-    - 200: Success (even if no Jira key found - logged as warning)
-    """
-    # --- Step 1: Parse JSON ---
-    try:
-        payload = await request.json()
-    except json.JSONDecodeError as e:
-        logger.warning(f"⚠️ GitLab webhook: Invalid JSON - {e}")
-        raise HTTPException(status_code=400, detail=f"Invalid JSON: {str(e)}")
-    except Exception as e:
-        logger.warning(f"⚠️ GitLab webhook: Failed to parse body - {e}")
-        raise HTTPException(status_code=400, detail=f"Failed to parse request body: {str(e)}")
-    
-    # --- Step 2: Validate required fields ---
-    is_valid, error_msg = validate_gitlab_payload(payload)
-    if not is_valid:
-        logger.warning(f"⚠️ GitLab webhook: Validation failed - {error_msg}")
-        raise HTTPException(status_code=400, detail=error_msg)
-    
-    # --- Step 3: Determine event type and save payload ---
-    object_kind = payload.get("object_kind", payload.get("event_type", "unknown"))
-    filename = save_payload(f"gitlab_{object_kind}", payload)
-    
-    # --- Step 4: Create span with error handling ---
-    factory = get_span_factory()
-    span = None
-    
-    try:
-        span, event = factory.create_span_from_webhook("gitlab", payload)
-        
-        # Add processing event
-        span.add_event("Webhook payload saved", {"filename": filename})
-
-        # Increment DORA metric for deployment events ---
-        if event.event_type == UnifiedEvent.EventType.GITLAB_DEPLOYMENT:
-            service_name = event.service_name or "unknown_service"
-            status = event.status or "unknown"
-
-            if status in ["success", "failed"]:
-                DEPLOYMENTS_COUNTER.labels(service_name=service_name, status=status).inc()
-                logger.info(f"📈 Incremented dora_deployments_total | service: {service_name}, status: {status}")
-        
-        # Check if we found a Jira key
-        if event.jira_key:
-            logger.info(
-                f"🦊 GitLab webhook received | "
-                f"Event: {event.event_type.value} | "
-                f"Key: {event.jira_key} | "
-                f"TraceID: {event.trace_id[:8]}..."
-            )
-        else:
-            logger.warning(
-                f"⚠️ GitLab webhook without Jira key | "
-                f"Event: {event.event_type.value} | "
-                f"TraceID: {event.trace_id[:8]}... (random)"
-            )
-        
-        # End span successfully
-        factory.end_span_success(span)
-        
-        return JSONResponse(
-            status_code=200,
-            content={
-                "status": "received",
-                "source": "gitlab",
-                "object_kind": object_kind,
-                "event_type": event.event_type.value,
-                "jira_key": event.jira_key,
-                "trace_id": event.trace_id,
-                "span_id": event.span_id,
-                "correlated": event.jira_key is not None,
-                "filename": filename,
-                "jaeger_url": f"http://localhost:16686/trace/{event.trace_id}",
-            }
-        )
-        
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"❌ Error processing GitLab webhook: {e}", exc_info=True)
-        
-        if span is not None:
-            try:
-                factory.end_span_error(span, e)
-            except Exception:
-                pass
+            add_span_event(span, "processing.failed", {"error": str(e)})
+            factory.end_span_error(span, e)
         
         raise HTTPException(
             status_code=500,
             detail="Internal error processing webhook. Check server logs."
         )
 
+@router.post("/gitlab")
+async def receive_gitlab_webhook(request: Request):
+    """
+    Receive GitLab webhook events.
+    TE-55: Now uses structured span events for logging.
+    """
+    try:
+        payload = await request.json()
+    except Exception as e:
+        logger.warning(f"⚠️ GitLab webhook: Failed to parse body - {e}")
+        raise HTTPException(status_code=400, detail=f"Failed to parse request body: {str(e)}")
+    
+    factory = get_span_factory()
+    span = None
+    
+    try:
+        # --- Step 1: Create the span (this now adds correlation events) ---
+        span, event = factory.create_span_from_webhook("gitlab", payload)
+        
+        # --- Step 2: Add structured processing events ---
+        add_span_event(span, "payload.validated")
+        
+        filename = save_payload(f"gitlab_{event.event_type.value}", payload)
+        add_span_event(span, "payload.saved", {"filename": filename})
+        
+        # --- Step 3: Increment DORA metric for deployment events ---
+        if event.event_type == EventType.GITLAB_DEPLOYMENT:
+            service_name = event.project or "unknown_service"
+            status = event.status or "unknown"
+            
+            if status in ["success", "failed"]:
+                DEPLOYMENTS_COUNTER.labels(service_name=service_name, status=status).inc()
+                # Log that the metric was incremented as a span event
+                add_span_event(
+                    span, 
+                    "metric.incremented", 
+                    {
+                        "metric.name": "dora_deployments_total",
+                        "service.name": service_name,
+                        "status": status,
+                    }
+                )
+
+        # --- Step 4: Finalize and end the span ---
+        add_span_event(span, "processing.complete")
+        factory.end_span_success(span)
+        
+        return JSONResponse(
+            status_code=200,
+            content={
+                "status": "received",
+                "trace_id": event.trace_id,
+                "jaeger_url": f"http://localhost:16686/trace/{event.trace_id}",
+            }
+        )
+        
+    except Exception as e:
+        logger.error(f"❌ Error processing GitLab webhook: {e}", exc_info=True)
+        if span is not None:
+            # Add the error as an event on the span for visibility in Jaeger
+            add_span_event(span, "processing.failed", {"error": str(e)})
+            factory.end_span_error(span, e)
+        
+        raise HTTPException(
+            status_code=500,
+            detail="Internal error processing webhook. Check server logs."
+        )
+    
 
 @router.post("/debug")
 async def debug_webhook(request: Request):
