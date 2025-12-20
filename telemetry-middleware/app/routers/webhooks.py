@@ -1,359 +1,252 @@
 """
-Webhook Receiver Endpoints with Unified Signal Processing
+Webhook Router - Receives and processes Jira/GitLab webhooks
 
-Receives webhook events from Jira and GitLab, transforms them into
-UnifiedEvents using deterministic trace correlation, logs full payloads,
-and saves them to files for analysis.
+Creates OpenTelemetry spans with deterministic trace context for each
+webhook event, enabling unified observability across the delivery workflow.
 
 """
 
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
-from typing import Any, Optional
+from typing import Optional
 
-from fastapi import APIRouter, Request, HTTPException, Header
+from fastapi import APIRouter, Request, HTTPException
+from fastapi.responses import JSONResponse
 
-from app.schemas.correlation_engine import extract_jira_key
+from app.schemas.span_factory import get_span_factory
 from app.schemas.unified_schema import UnifiedEvent
-from app.schemas.mappers import (
-    map_jira_event,
-    map_gitlab_push_event,
-    map_gitlab_mr_event,
-    map_gitlab_pipeline_event,
-    map_gitlab_deployment_event,
-)
 
-
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
 logger = logging.getLogger(__name__)
+router = APIRouter(tags=["webhooks"])
 
-# Create directory for captured payloads
+# Directory for saving payloads (for debugging/analysis)
 PAYLOAD_DIR = Path("captured_payloads")
 PAYLOAD_DIR.mkdir(exist_ok=True)
 
-router = APIRouter()
 
-
-# ============================================================
-# UTILITY FUNCTIONS
-# ============================================================
-
-def save_payload(source: str, event_type: str, payload: dict) -> str:
-    """Save webhook payload to file for analysis."""
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    filename = f"{source}_{event_type}_{timestamp}.json"
+def save_payload(source: str, payload: dict) -> str:
+    """Save webhook payload to file for debugging."""
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    filename = f"{source}_{timestamp}.json"
     filepath = PAYLOAD_DIR / filename
     
     with open(filepath, "w") as f:
         json.dump(payload, f, indent=2, default=str)
     
-    logger.info(f"💾 Payload saved to: {filepath}")
-    return str(filepath)
+    return filename
 
-
-def _log_correlation(unified_event: UnifiedEvent, source: str) -> None:
-    """Log correlation information for a unified event."""
-    logger.info(
-        f"🔗 {source.upper()} event correlated | "
-        f"TraceID: {unified_event.trace_id[:16]}... | "
-        f"JiraKey: {unified_event.jira_key} | "
-        f"Type: {unified_event.event_type.value}"
-    )
-
-
-def _route_gitlab_event(payload: dict, object_kind: str) -> Optional[UnifiedEvent]:
-    """
-    Route GitLab webhook to the appropriate mapper.
-    
-    Args:
-        payload: Raw webhook payload
-        object_kind: GitLab event type (push, merge_request, pipeline, deployment)
-        
-    Returns:
-        UnifiedEvent or None if not supported/no Jira key
-    """
-    mapper_map = {
-        "push": map_gitlab_push_event,
-        "merge_request": map_gitlab_mr_event,
-        "pipeline": map_gitlab_pipeline_event,
-        "deployment": map_gitlab_deployment_event,
-    }
-    
-    mapper = mapper_map.get(object_kind)
-    if mapper:
-        return mapper(payload)
-    
-    return None
-
-
-# ============================================================
-# JIRA WEBHOOK ENDPOINT
-# ============================================================
 
 @router.post("/jira")
-async def receive_jira_webhook(request: Request) -> dict[str, Any]:
+async def receive_jira_webhook(request: Request):
     """
-    Receive webhook events from Jira.
+    Receive Jira webhook events.
     
-    Jira sends events for issue creation, updates, transitions, etc.
-    This endpoint:
-    1. Extracts the Jira key
-    2. Generates a deterministic TraceID (MD5 of Jira key)
-    3. Transforms payload into a UnifiedEvent
-    4. Saves payload for analysis
+    Creates a span with deterministic TraceID based on the Jira issue key.
+    All events for the same issue will appear in the same trace in Jaeger.
+    
+    Supported events:
+    - jira:issue_created
+    - jira:issue_updated
     """
     try:
         payload = await request.json()
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Invalid JSON: {e}")
+    
+    # Save payload for debugging
+    filename = save_payload("jira", payload)
+    
+    # Get span factory and create span
+    factory = get_span_factory()
+    
+    try:
+        span, event = factory.create_span_from_webhook("jira", payload)
         
-        # Extract event details
-        webhook_event = payload.get("webhookEvent", "unknown")
-        issue = payload.get("issue", {})
-        issue_key = issue.get("key", "unknown")
-        issue_summary = issue.get("fields", {}).get("summary", "No summary")
+        # Add processing event
+        span.add_event("Webhook payload saved", {"filename": filename})
         
-        # Log receipt
-        logger.info("=" * 60)
-        logger.info(f"📥 JIRA WEBHOOK RECEIVED")
-        logger.info(f"   Event Type: {webhook_event}")
-        logger.info(f"   Issue Key:  {issue_key}")
-        logger.info(f"   Summary:    {issue_summary}")
+        # Log the correlation
+        logger.info(
+            f"🎫 Jira webhook received | "
+            f"Event: {event.event_type.value} | "
+            f"Key: {event.jira_key} | "
+            f"TraceID: {event.trace_id[:8]}..."
+        )
         
-        # Transform to UnifiedEvent
-        unified_event = map_jira_event(payload)
+        # End span successfully
+        factory.end_span_success(span)
         
-        # Build response
-        response: dict[str, Any] = {
-            "status": "received",
-            "source": "jira",
-            "event_type": webhook_event,
-            "issue_key": issue_key,
-        }
-        
-        if unified_event:
-            _log_correlation(unified_event, "jira")
-            
-            # Add correlation info to response
-            response["status"] = "processed"
-            response["correlation"] = {
-                "trace_id": unified_event.trace_id,
-                "span_id": unified_event.span_id,
-                "jira_key": unified_event.jira_key,
-                "event_type": unified_event.event_type.value,
-                "status": unified_event.status,
-                "previous_status": unified_event.previous_status,
+        return JSONResponse(
+            status_code=200,
+            content={
+                "status": "received",
+                "source": "jira",
+                "event_type": event.event_type.value,
+                "jira_key": event.jira_key,
+                "trace_id": event.trace_id,
+                "span_id": event.span_id,
+                "filename": filename,
+                "jaeger_url": f"http://localhost:16686/trace/{event.trace_id}",
             }
-            
-            # TODO: Export to OpenTelemetry collector
-            # await export_span(unified_event)
-            
-        else:
-            logger.warning(f"⚠️ Could not create UnifiedEvent for {issue_key}")
-            response["correlation"] = None
-        
-        logger.info("=" * 60)
-        
-        # Save payload for analysis
-        saved_path = save_payload("jira", webhook_event.replace(":", "_"), payload)
-        response["saved_to"] = saved_path
-        
-        return response
+        )
         
     except Exception as e:
         logger.error(f"❌ Error processing Jira webhook: {e}")
-        raise HTTPException(status_code=400, detail=str(e))
+        # Try to end span with error if it was created
+        raise HTTPException(status_code=500, detail=str(e))
 
-
-# ============================================================
-# GITLAB WEBHOOK ENDPOINT
-# ============================================================
 
 @router.post("/gitlab")
-async def receive_gitlab_webhook(
-    request: Request,
-    x_gitlab_event: str = Header(None, alias="X-Gitlab-Event"),
-) -> dict[str, Any]:
+async def receive_gitlab_webhook(request: Request):
     """
-    Receive webhook events from GitLab.
+    Receive GitLab webhook events.
     
-    GitLab sends events for pushes, merge requests, pipeline status, 
-    and deployments. This endpoint:
-    1. Extracts Jira key from branch/commit/MR
-    2. Generates deterministic TraceID
-    3. Transforms payload into UnifiedEvent
-    4. Saves payload for analysis
+    Extracts Jira key from branch names, commit messages, or MR titles
+    to create spans with deterministic TraceIDs.
+    
+    Supported events:
+    - Push events (branch creation, commits)
+    - Merge request events (opened, merged)
+    - Pipeline events (started, completed)
+    - Deployment events (started, completed)
     """
     try:
         payload = await request.json()
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Invalid JSON: {e}")
+    
+    # Determine event type from payload
+    object_kind = payload.get("object_kind", "unknown")
+    
+    # Save payload for debugging
+    filename = save_payload(f"gitlab_{object_kind}", payload)
+    
+    # Get span factory and create span
+    factory = get_span_factory()
+    
+    try:
+        span, event = factory.create_span_from_webhook("gitlab", payload)
         
-        # Determine event type
-        object_kind = payload.get("object_kind", "unknown")
-        event_name = x_gitlab_event or object_kind
+        # Add processing event
+        span.add_event("Webhook payload saved", {"filename": filename})
         
-        # Extract relevant info based on event type (for logging)
-        details = _extract_gitlab_details(payload, object_kind)
-        
-        # Log receipt
-        logger.info("=" * 60)
-        logger.info(f"📥 GITLAB WEBHOOK RECEIVED")
-        logger.info(f"   Event Type: {object_kind}")
-        for key, value in details.items():
-            logger.info(f"   {key}: {value}")
-        
-        # Transform to UnifiedEvent
-        unified_event = _route_gitlab_event(payload, object_kind)
-        
-        # Build response
-        response: dict[str, Any] = {
-            "status": "received",
-            "source": "gitlab",
-            "event_type": object_kind,
-            "details": details,
-        }
-        
-        if unified_event:
-            _log_correlation(unified_event, "gitlab")
-            
-            # Add correlation info to response
-            response["status"] = "processed"
-            response["correlation"] = {
-                "trace_id": unified_event.trace_id,
-                "span_id": unified_event.span_id,
-                "jira_key": unified_event.jira_key,
-                "event_type": unified_event.event_type.value,
-                "ref": unified_event.ref,
-                "commit_sha": unified_event.commit_sha,
-                "environment": unified_event.environment,
-            }
-            
-            # TODO: Export to OpenTelemetry collector
-            # await export_span(unified_event)
-            
+        # Check if we found a Jira key
+        if event.jira_key:
+            logger.info(
+                f"🦊 GitLab webhook received | "
+                f"Event: {event.event_type.value} | "
+                f"Key: {event.jira_key} | "
+                f"TraceID: {event.trace_id[:8]}..."
+            )
         else:
-            jira_key = extract_jira_key(payload, "gitlab")
-            if not jira_key:
-                logger.warning(f"⚠️ No Jira key found in {object_kind} event")
-                response["correlation"] = None
-                response["correlation_reason"] = "no_jira_key_found"
-            else:
-                logger.info(f"ℹ️ Unsupported event type: {object_kind}")
-                response["correlation"] = None
-                response["correlation_reason"] = "unsupported_event_type"
+            logger.warning(
+                f"⚠️ GitLab webhook without Jira key | "
+                f"Event: {event.event_type.value} | "
+                f"TraceID: {event.trace_id[:8]}... (random)"
+            )
         
-        logger.info("=" * 60)
+        # End span successfully
+        factory.end_span_success(span)
         
-        # Save payload for analysis
-        saved_path = save_payload("gitlab", object_kind, payload)
-        response["saved_to"] = saved_path
-        
-        return response
+        return JSONResponse(
+            status_code=200,
+            content={
+                "status": "received",
+                "source": "gitlab",
+                "object_kind": object_kind,
+                "event_type": event.event_type.value,
+                "jira_key": event.jira_key,
+                "trace_id": event.trace_id,
+                "span_id": event.span_id,
+                "correlated": event.jira_key is not None,
+                "filename": filename,
+                "jaeger_url": f"http://localhost:16686/trace/{event.trace_id}",
+            }
+        )
         
     except Exception as e:
         logger.error(f"❌ Error processing GitLab webhook: {e}")
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e))
 
 
-def _extract_gitlab_details(payload: dict, object_kind: str) -> dict[str, Any]:
-    """Extract human-readable details from GitLab payload for logging."""
-    details: dict[str, Any] = {}
+@router.post("/debug")
+async def debug_webhook(request: Request):
+    """
+    Debug endpoint - echoes the payload without processing.
     
-    if object_kind == "push":
-        ref = payload.get("ref", "")
-        branch = ref.split("/")[-1]
-        commits = payload.get("commits", [])
-        details = {
-            "branch": branch,
-            "commit_count": len(commits),
-            "last_commit": commits[-1].get("message", "")[:50] if commits else "N/A"
-        }
-        
-    elif object_kind == "pipeline":
-        attrs = payload.get("object_attributes", {})
-        details = {
-            "pipeline_id": attrs.get("id"),
-            "status": attrs.get("status"),
-            "ref": attrs.get("ref"),
-            "source": attrs.get("source")
-        }
-        
-    elif object_kind == "deployment":
-        details = {
-            "deployment_id": payload.get("deployment_id"),
-            "status": payload.get("status"),
-            "environment": payload.get("environment")
-        }
-        
-    elif object_kind == "merge_request":
-        attrs = payload.get("object_attributes", {})
-        details = {
-            "mr_id": attrs.get("iid"),
-            "title": attrs.get("title", "")[:50],
-            "source_branch": attrs.get("source_branch"),
-            "target_branch": attrs.get("target_branch"),
-            "state": attrs.get("state")
-        }
+    Use this to inspect webhook payloads before implementing handlers.
+    """
+    try:
+        payload = await request.json()
+    except Exception:
+        payload = {"error": "Could not parse JSON", "body": await request.body()}
     
-    return details
+    filename = save_payload("debug", payload)
+    
+    return {
+        "status": "debug",
+        "filename": filename,
+        "headers": dict(request.headers),
+        "payload_keys": list(payload.keys()) if isinstance(payload, dict) else None,
+        "payload": payload,
+    }
 
-
-# ============================================================
-# PAYLOAD MANAGEMENT ENDPOINTS
-# ============================================================
 
 @router.get("/payloads")
-async def list_captured_payloads() -> dict[str, Any]:
+async def list_payloads():
     """List all captured webhook payloads."""
-    files = list(PAYLOAD_DIR.glob("*.json"))
+    files = sorted(PAYLOAD_DIR.glob("*.json"), reverse=True)
     return {
         "count": len(files),
-        "payloads": [
-            {
-                "filename": f.name,
-                "size_bytes": f.stat().st_size,
-                "created": datetime.fromtimestamp(f.stat().st_ctime).isoformat()
-            }
-            for f in sorted(files, key=lambda x: x.stat().st_ctime, reverse=True)
-        ]
+        "files": [f.name for f in files[:50]],  # Last 50
     }
 
 
 @router.get("/payloads/{filename}")
-async def get_captured_payload(filename: str) -> dict[str, Any]:
-    """Retrieve a specific captured payload."""
+async def get_payload(filename: str):
+    """Get a specific captured payload."""
     filepath = PAYLOAD_DIR / filename
     if not filepath.exists():
-        raise HTTPException(status_code=404, detail=f"Payload {filename} not found")
+        raise HTTPException(status_code=404, detail="Payload not found")
     
     with open(filepath) as f:
         return json.load(f)
 
 
-# ============================================================
-# DEBUG ENDPOINT
-# ============================================================
-
-@router.post("/debug")
-async def debug_webhook(request: Request) -> dict[str, Any]:
+@router.get("/test-correlation/{jira_key}")
+async def test_correlation(jira_key: str):
     """
-    Debug endpoint that echoes the received payload.
+    Test endpoint to verify deterministic correlation.
     
-    Useful for inspecting webhook payloads during development.
+    Creates a test span with the given Jira key to verify
+    the TraceID generation is working correctly.
+    
+    Example: GET /webhook/test-correlation/TE-14
     """
-    try:
-        payload = await request.json()
-    except Exception:
-        payload = {}
+    from app.schemas.correlation_engine import CorrelationEngine
+    from opentelemetry import trace
     
-    headers = dict(request.headers)
+    engine = CorrelationEngine()
+    trace_id = engine.generate_trace_id(jira_key)
+    span_id = engine.generate_span_id()
+    
+    # Create a test span
+    factory = get_span_factory()
+    tracer = trace.get_tracer("telemetry-middleware")
+    
+    with tracer.start_as_current_span(f"test.correlation.{jira_key}") as span:
+        span.set_attribute("jira.key", jira_key)
+        span.set_attribute("test.trace_id", trace_id)
+        span.set_attribute("test.purpose", "Verify deterministic correlation")
+        span.add_event(f"Testing correlation for {jira_key}")
     
     return {
-        "status": "debug",
-        "timestamp": datetime.now(timezone.utc).isoformat(),
-        "headers": headers,
-        "payload": payload,
+        "jira_key": jira_key,
+        "trace_id": trace_id,
+        "span_id": span_id,
+        "message": f"TraceID for {jira_key} will always be {trace_id}",
+        "verify": "Send multiple webhooks with this Jira key - they should share this TraceID",
+        "jaeger_url": f"http://localhost:16686/trace/{trace_id}",
     }
