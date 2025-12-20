@@ -10,6 +10,8 @@ opentelemetry-sdk>=1.21.0
 opentelemetry-exporter-otlp-proto-grpc>=1.21.0
 opentelemetry-instrumentation-fastapi>=0.42b0
 
+prometheus-fastapi-instrumentator
+
 # Testing
 pytest==7.4.4
 

@@ -16,6 +16,8 @@ from fastapi import FastAPI
 from opentelemetry import trace
 from app.telemetry import setup_telemetry, shutdown_telemetry
 
+from prometheus_fastapi_instrumentator import Instrumentator
+
 from fastapi.responses import RedirectResponse, PlainTextResponse
 from app.routers import health, webhooks
 
@@ -78,6 +80,10 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+# This is the standard pattern. It instruments the app and exposes /metrics.
+Instrumentator().instrument(app).expose(app)
+logger.info("✅ Prometheus /metrics endpoint exposed")
+
 #routers
 app.include_router(health.router, tags=["Health"])
 app.include_router(webhooks.router, prefix="/webhooks", tags=["Webhooks"])
@@ -129,25 +135,3 @@ async def create_test_span():
         "jaeger_url": f"http://localhost:16686/trace/{trace_id}",
     }
 
-
-
-
-@app.get("/metrics", include_in_schema=False)
-async def metrics():
-    """
-    Prometheus metrics endpoint (stub).
-    
-    Will be replaced with real metrics in TE-12.
-    For now, returns empty metrics to silence Prometheus 404s.
-    """
-    # Basic Prometheus format - will add real metrics later
-    metrics_output = """# HELP telemetry_middleware_up Middleware is running
-# TYPE telemetry_middleware_up gauge
-telemetry_middleware_up 1
-
-# HELP telemetry_middleware_webhooks_received_total Total webhooks received
-# TYPE telemetry_middleware_webhooks_received_total counter
-telemetry_middleware_webhooks_received_total{source="jira"} 0
-telemetry_middleware_webhooks_received_total{source="gitlab"} 0
-"""
-    return PlainTextResponse(metrics_output, media_type="text/plain")

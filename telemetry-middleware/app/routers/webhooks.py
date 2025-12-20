@@ -5,6 +5,7 @@ Creates OpenTelemetry spans with deterministic trace context for each
 webhook event, enabling unified observability across the delivery workflow.
 
 TE-38: Enhanced with proper error handling and input validation.
+TE-54: Added Prometheus metrics for DORA tracking
 """
 
 import json
@@ -16,6 +17,8 @@ from typing import Optional, Tuple
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import JSONResponse
 
+from prometheus_client import Counter
+
 from app.schemas.span_factory import get_span_factory
 from app.schemas.unified_schema import UnifiedEvent
 
@@ -26,6 +29,14 @@ router = APIRouter(tags=["webhooks"])
 PAYLOAD_DIR = Path("captured_payloads")
 PAYLOAD_DIR.mkdir(exist_ok=True)
 
+
+# This counter will track the number of deployments, our first DORA metric.
+# The labels allow us to slice the data by service and result status.
+DEPLOYMENTS_COUNTER = Counter(
+    "dora_deployments_total",
+    "Total number of deployments",
+    ["service_name", "status"]
+)
 
 # =============================================================================
 # Helper Functions
@@ -231,6 +242,15 @@ async def receive_gitlab_webhook(request: Request):
         
         # Add processing event
         span.add_event("Webhook payload saved", {"filename": filename})
+
+        # Increment DORA metric for deployment events ---
+        if event.event_type == UnifiedEvent.EventType.GITLAB_DEPLOYMENT:
+            service_name = event.service_name or "unknown_service"
+            status = event.status or "unknown"
+
+            if status in ["success", "failed"]:
+                DEPLOYMENTS_COUNTER.labels(service_name=service_name, status=status).inc()
+                logger.info(f"📈 Incremented dora_deployments_total | service: {service_name}, status: {status}")
         
         # Check if we found a Jira key
         if event.jira_key:
