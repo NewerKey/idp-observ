@@ -11,6 +11,7 @@ This deterministic approach means:
 - Events from different systems automatically correlate
 - No need to modify Jira or GitLab to pass trace context
 - Same Jira issue key → Same TraceID → Linked spans
+
 """
 
 import hashlib
@@ -21,6 +22,10 @@ from typing import Optional
 # Pattern matches Jira issue keys: PROJECT-NUMBER (e.g., TE-14, PROJ-123)
 JIRA_KEY_PATTERN = re.compile(r'\b([A-Z][A-Z0-9]+-\d+)\b')
 
+
+# ============================================================
+# STANDALONE FUNCTIONS (for direct import)
+# ============================================================
 
 def generate_trace_id(jira_key: str) -> str:
     """
@@ -116,6 +121,11 @@ def _extract_from_gitlab(payload: dict) -> Optional[str]:
     candidates.append(obj_attrs.get("title", ""))
     candidates.append(obj_attrs.get("source_branch", ""))
     
+    # Merge request info (for pipeline events)
+    mr = payload.get("merge_request", {})
+    candidates.append(mr.get("title", ""))
+    candidates.append(mr.get("source_branch", ""))
+    
     # Find first match
     for text in candidates:
         if text:
@@ -124,3 +134,86 @@ def _extract_from_gitlab(payload: dict) -> Optional[str]:
                 return match.group(1)
     
     return None
+
+
+# ============================================================
+# CLASS WRAPPER (for span_factory.py compatibility)
+# ============================================================
+
+class CorrelationEngine:
+    """
+    Class wrapper for correlation functions.
+    
+    Provides the same functionality as the standalone functions
+    but in a class-based interface for use with SpanFactory.
+    
+    Example:
+        engine = CorrelationEngine()
+        trace_id = engine.generate_trace_id("TE-14")
+        span_id = engine.generate_span_id()
+    """
+    
+    def __init__(self):
+        """Initialize the correlation engine."""
+        self.jira_key_pattern = JIRA_KEY_PATTERN
+    
+    def generate_trace_id(self, jira_key: str) -> str:
+        """
+        Generate a deterministic TraceID from a Jira issue key.
+        
+        Args:
+            jira_key: The Jira issue key (e.g., "TE-14")
+            
+        Returns:
+            32-character hex string TraceID
+        """
+        return generate_trace_id(jira_key)
+    
+    def generate_span_id(self) -> str:
+        """
+        Generate a unique SpanID for individual events.
+        
+        Returns:
+            16-character hex string SpanID
+        """
+        return generate_span_id()
+    
+    def extract_jira_key(self, payload: dict, source: str) -> Optional[str]:
+        """
+        Extract Jira issue key from webhook payloads.
+        
+        Args:
+            payload: Raw webhook payload dictionary
+            source: Either 'jira' or 'gitlab'
+            
+        Returns:
+            Jira key string or None if not found
+        """
+        return extract_jira_key(payload, source)
+    
+    def correlate(self, payload: dict, source: str) -> tuple[Optional[str], str, str]:
+        """
+        Full correlation: extract key and generate IDs.
+        
+        Convenience method that performs the complete correlation
+        workflow in a single call.
+        
+        Args:
+            payload: Raw webhook payload
+            source: 'jira' or 'gitlab'
+            
+        Returns:
+            Tuple of (jira_key, trace_id, span_id)
+            If no jira_key found, trace_id will be random
+        """
+        jira_key = self.extract_jira_key(payload, source)
+        
+        if jira_key:
+            trace_id = self.generate_trace_id(jira_key)
+        else:
+            # Fallback to random trace ID if no Jira key found
+            trace_id = uuid.uuid4().hex
+        
+        span_id = self.generate_span_id()
+        
+        return jira_key, trace_id, span_id
