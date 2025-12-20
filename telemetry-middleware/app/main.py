@@ -5,8 +5,6 @@ This FastAPI application receives webhook events from Jira and GitLab,
 applies deterministic correlation (TraceID = MD5(JiraKey)), and exports
 unified observability signals to Jaeger/Prometheus.
 
-Author: Yvette Nuerkie Nartey
-Thesis: Unified Workflow Observability in Platform Engineering
 """
 import logging
 import os

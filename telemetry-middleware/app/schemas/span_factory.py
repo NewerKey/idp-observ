@@ -11,11 +11,10 @@ Thesis: Unified Workflow Observability in Platform Engineering
 """
 
 import logging
-from typing import Tuple, Optional
+from typing import Tuple, Optional, Any, Dict
 from datetime import datetime, timezone
 
 # OpenTelemetry imports
-# Note: These are installed in Docker container, Pylance warnings can be ignored
 from opentelemetry import trace
 from opentelemetry.trace import Span, Status, StatusCode, SpanKind
 
@@ -33,6 +32,21 @@ from app.schemas.mappers import (
 )
 
 logger = logging.getLogger(__name__)
+
+def add_span_event(span: Span, name: str, attributes: Dict[str, Any] = None):
+    """
+    Adds a structured event (log) to a span.
+    """
+    if not attributes:
+        attributes = {}
+    
+    # Ensure all attribute values are of a type OpenTelemetry can handle
+    safe_attributes = {k: str(v) if v is not None else "" for k, v in attributes.items()}
+    
+    span.add_event(name=name, attributes=safe_attributes)
+    # This log is for console debugging, the span.add_event is for Jaeger
+    logger.info(f"EVENT: {name} | SpanID: {span.get_span_context().span_id:x} | {safe_attributes}")
+
 
 # Global tracer instance
 _tracer: Optional[trace.Tracer] = None
@@ -249,15 +263,22 @@ class SpanFactory:
         # Create span from event
         span = self.create_span_from_event(event)
         
-        # Add an event to mark webhook receipt
-        span.add_event(
-            "webhook.received",
-            {
-                "source": source,
-                "event_type": event.event_type.value,
-                "jira_key": event.jira_key or "none",
-            }
-        )
+        # -- Use the new helper for structured logging ---
+        add_span_event(span, "event.mapped", {"event.type": event.event_type.value})
+        
+        # Add correlation event
+        if event.jira_key:
+            add_span_event(
+                span, 
+                "correlation.success", 
+                {"jira.key": event.jira_key, "trace.id": event.trace_id}
+            )
+        else:
+            add_span_event(
+                span, 
+                "correlation.failed",
+                {"reason": "Jira key not found in payload", "trace.id": event.trace_id}
+            )
         
         return span, event
 
