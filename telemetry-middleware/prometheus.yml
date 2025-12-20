@@ -1,13 +1,21 @@
 global:
+  # How frequently to scrape targets by default.
   scrape_interval: 15s
-  evaluation_interval: "15s"
+  # How long until a scrape request times out.
+  scrape_timeout: 10s
 
+# A list of scrape configurations.
 scrape_configs:
-  - job_name: "prometheus"
-    static_configs:
-      - targets: ["prometheus:9090"]
-
+  # Job 1: Scrape metrics from the Telemetry Middleware itself.
   - job_name: "telemetry-middleware"
+
+    # This is the address of our middleware service.
+    # 'middleware:8000' works because Docker's networking resolves
+    # the service name 'middleware' to the correct container IP.
     static_configs:
       - targets: ["middleware:8000"]
-    metrics_path: /metrics
+
+  # Job 2: Prometheus also scrapes its own metrics for self-monitoring.
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]

@@ -1,8 +1,10 @@
 """
-Payload Mappers
+Payload Mappers (Robust Version)
 
-Transform raw webhook payloads from Jira and GitLab into
-UnifiedEvent instances.
+Transforms raw webhook payloads from Jira and GitLab into UnifiedEvent instances.
+This version uses explicit mapping to handle only the events and statuses
+relevant to the thesis scope, preventing errors from unexpected payload structures.
+
 """
 
 from datetime import datetime, timezone
@@ -18,32 +20,43 @@ from .unified_schema import UnifiedEvent, EventType, EventSource
 
 def map_jira_event(payload: dict) -> Optional[UnifiedEvent]:
     """
-    Map Jira webhook payload to UnifiedEvent.
-    
-    Handles:
-    - jira:issue_created
-    - jira:issue_updated
-    - Status transitions
+    Map Jira webhook payload to a UnifiedEvent, handling only specific events.
     """
+    # --- 1. Determine Event Type and decide if we should process it ---
+    webhook_event_str = payload.get("webhookEvent", "")
+    changelog = payload.get("changelog", {})
+    
+    event_type: Optional[EventType] = None
+    if "issue_created" in webhook_event_str:
+        event_type = EventType.ISSUE_CREATED
+    elif "issue_updated" in webhook_event_str:
+        # Check if this update is a status transition
+        is_status_change = any(
+            item.get("fieldId") == "status" for item in changelog.get("items", [])
+        )
+        if is_status_change:
+            event_type = EventType.ISSUE_TRANSITIONED
+        else:
+            # For this thesis, we only care about creation and status changes.
+            # We can ignore simple updates (e.g., description change).
+            return None
+    else:
+        # Ignore all other event types (e.g., comment_created, issue_deleted)
+        return None
+
+    # --- 2. Extract Jira Key ---
     jira_key = extract_jira_key(payload, "jira")
     if not jira_key:
         return None
-    
-    webhook_event = payload.get("webhookEvent", "")
+
+    # --- 3. Extract common fields ---
     issue = payload.get("issue", {})
     fields = issue.get("fields", {})
-    changelog = payload.get("changelog", {})
-    
-    # Determine event type
-    event_type = _determine_jira_event_type(webhook_event, changelog)
-    
-    # Parse timestamp (Jira sends milliseconds)
     timestamp = _parse_jira_timestamp(payload.get("timestamp"))
-    
-    # Extract status info
     status = fields.get("status", {}).get("name")
     previous_status = _get_previous_status(changelog)
-    
+
+    # --- 4. Create the event ---
     return UnifiedEvent(
         trace_id=generate_trace_id(jira_key),
         span_id=generate_span_id(),
@@ -55,65 +68,58 @@ def map_jira_event(payload: dict) -> Optional[UnifiedEvent]:
         user=payload.get("user", {}).get("displayName", ""),
         status=status,
         previous_status=previous_status,
+        raw_payload=payload, # For debugging
     )
 
 
 def map_gitlab_push_event(payload: dict) -> Optional[UnifiedEvent]:
-    """
-    Map GitLab push webhook to UnifiedEvent.
-    
-    Detects:
-    - New branch creation (before = 40 zeros)
-    - Regular commit pushes
-    """
+    """Map GitLab push webhook to a UnifiedEvent."""
     jira_key = extract_jira_key(payload, "gitlab")
     if not jira_key:
         return None
-    
-    before = payload.get("before", "")
-    is_new_branch = before == "0" * 40
-    
+
+    before_sha = payload.get("before", "")
+    # A new branch is created when the 'before' SHA is all zeros
+    is_new_branch = before_sha == "0" * 40
+    event_type = EventType.BRANCH_CREATED if is_new_branch else EventType.COMMIT_PUSHED
+
     timestamp = _get_push_timestamp(payload)
-    
+
     return UnifiedEvent(
         trace_id=generate_trace_id(jira_key),
         span_id=generate_span_id(),
-        event_type=EventType.BRANCH_CREATED if is_new_branch else EventType.COMMIT_PUSHED,
+        event_type=event_type,
         source=EventSource.GITLAB,
         jira_key=jira_key,
         timestamp=timestamp,
-        project=payload.get("project", {}).get("name", ""),
+        project=payload.get("project", {}).get("path_with_namespace", ""),
         user=payload.get("user_name", ""),
         ref=payload.get("ref", ""),
         commit_sha=payload.get("after"),
+        raw_payload=payload,
     )
 
 
 def map_gitlab_mr_event(payload: dict) -> Optional[UnifiedEvent]:
-    """
-    Map GitLab merge request webhook to UnifiedEvent.
-    
-    Tracks:
-    - MR opened
-    - MR merged
-    """
+    """Map GitLab merge request webhook to a UnifiedEvent."""
     jira_key = extract_jira_key(payload, "gitlab")
     if not jira_key:
         return None
-    
+
     obj_attrs = payload.get("object_attributes", {})
-    action = obj_attrs.get("action", "")
-    state = obj_attrs.get("state", "")
-    
+    action = obj_attrs.get("action")
+
+    # Explicitly handle only the actions we care about
     if action == "open":
         event_type = EventType.MR_OPENED
-    elif action == "merge" or state == "merged":
+    elif action == "merge":
         event_type = EventType.MR_MERGED
     else:
-        return None  # Skip other MR events
-    
-    timestamp = _parse_gitlab_timestamp(obj_attrs.get("updated_at"))
-    
+        # Ignore other actions like 'close', 'reopen', 'update', 'approved'
+        return None
+
+    timestamp = _parse_iso_timestamp(obj_attrs.get("updated_at"))
+
     return UnifiedEvent(
         trace_id=generate_trace_id(jira_key),
         span_id=generate_span_id(),
@@ -121,35 +127,35 @@ def map_gitlab_mr_event(payload: dict) -> Optional[UnifiedEvent]:
         source=EventSource.GITLAB,
         jira_key=jira_key,
         timestamp=timestamp,
-        project=payload.get("project", {}).get("name", ""),
+        project=payload.get("project", {}).get("path_with_namespace", ""),
         user=payload.get("user", {}).get("name", ""),
         ref=obj_attrs.get("source_branch"),
         commit_sha=obj_attrs.get("merge_commit_sha"),
+        status=obj_attrs.get("state"), # 'opened', 'merged'
+        raw_payload=payload,
     )
 
 
 def map_gitlab_pipeline_event(payload: dict) -> Optional[UnifiedEvent]:
-    """
-    Map GitLab pipeline webhook to UnifiedEvent.
-    
-    Tracks:
-    - Pipeline started (pending/running)
-    - Pipeline completed (success/failed)
-    """
+    """Map GitLab pipeline webhook to a UnifiedEvent."""
     jira_key = extract_jira_key(payload, "gitlab")
     if not jira_key:
         return None
-    
+
     obj_attrs = payload.get("object_attributes", {})
-    status = obj_attrs.get("status", "")
-    
+    status = obj_attrs.get("status")
+
+    # Explicitly map status to event type
     if status in ["pending", "running"]:
         event_type = EventType.PIPELINE_STARTED
-    else:
+    elif status in ["success", "failed", "canceled"]:
         event_type = EventType.PIPELINE_COMPLETED
-    
-    timestamp = _parse_gitlab_timestamp(obj_attrs.get("created_at"))
-    
+    else:
+        # Ignore other statuses like 'created', 'waiting_for_resource'
+        return None
+
+    timestamp = _parse_iso_timestamp(obj_attrs.get("finished_at") or obj_attrs.get("created_at"))
+
     return UnifiedEvent(
         trace_id=generate_trace_id(jira_key),
         span_id=generate_span_id(),
@@ -157,35 +163,38 @@ def map_gitlab_pipeline_event(payload: dict) -> Optional[UnifiedEvent]:
         source=EventSource.GITLAB,
         jira_key=jira_key,
         timestamp=timestamp,
-        project=payload.get("project", {}).get("name", ""),
+        project=payload.get("project", {}).get("path_with_namespace", ""),
         user=payload.get("user", {}).get("name", ""),
         status=status,
         ref=obj_attrs.get("ref"),
         commit_sha=obj_attrs.get("sha"),
         pipeline_id=str(obj_attrs.get("id")),
+        raw_payload=payload,
     )
 
 
 def map_gitlab_deployment_event(payload: dict) -> Optional[UnifiedEvent]:
     """
-    Map GitLab deployment webhook to UnifiedEvent.
-    
-    This is KEY for Lead Time calculation - deployment to production
-    marks the end of the Lead Time for Changes metric.
+    Map GitLab deployment webhook to a UnifiedEvent.
+    This is KEY for Lead Time for Changes calculation.
     """
     jira_key = extract_jira_key(payload, "gitlab")
     if not jira_key:
         return None
-    
-    status = payload.get("status", "")
-    
+
+    status = payload.get("status")
+
+    # Explicitly map status to event type
     if status in ["created", "running"]:
         event_type = EventType.DEPLOYMENT_STARTED
-    else:
+    elif status in ["success", "failed", "canceled"]:
         event_type = EventType.DEPLOYMENT_COMPLETED
-    
-    timestamp = _parse_deployment_timestamp(payload.get("status_changed_at"))
-    
+    else:
+        # Ignore other statuses like 'skipped'
+        return None
+
+    timestamp = _parse_iso_timestamp(payload.get("status_changed_at"))
+
     return UnifiedEvent(
         trace_id=generate_trace_id(jira_key),
         span_id=generate_span_id(),
@@ -193,34 +202,25 @@ def map_gitlab_deployment_event(payload: dict) -> Optional[UnifiedEvent]:
         source=EventSource.GITLAB,
         jira_key=jira_key,
         timestamp=timestamp,
-        project=payload.get("project", {}).get("name", ""),
+        project=payload.get("project", {}).get("path_with_namespace", ""),
         user=payload.get("user", {}).get("name", ""),
         status=status,
         environment=payload.get("environment"),
         ref=payload.get("ref"),
-        commit_sha=payload.get("short_sha"),
+        commit_sha=payload.get("commit_url", "").split('/')[-1],
+        raw_payload=payload,
     )
-
 
 # ============================================================
 # HELPER FUNCTIONS
 # ============================================================
 
-def _determine_jira_event_type(webhook_event: str, changelog: dict) -> EventType:
-    """Determine the specific Jira event type."""
-    if "issue_created" in webhook_event:
-        return EventType.ISSUE_CREATED
-    
-    if changelog.get("items"):
-        status_change = next(
-            (item for item in changelog["items"] if item.get("field") == "status"),
-            None
-        )
-        if status_change:
-            return EventType.ISSUE_TRANSITIONED
-    
-    return EventType.ISSUE_UPDATED
-
+def _get_previous_status(changelog: dict) -> Optional[str]:
+    """Extract previous status from a Jira changelog."""
+    for item in changelog.get("items", []):
+        if item.get("fieldId") == "status":
+            return item.get("fromString")
+    return None
 
 def _parse_jira_timestamp(timestamp_ms: Optional[int]) -> datetime:
     """Parse Jira timestamp (milliseconds since epoch)."""
@@ -228,51 +228,28 @@ def _parse_jira_timestamp(timestamp_ms: Optional[int]) -> datetime:
         return datetime.fromtimestamp(timestamp_ms / 1000, tz=timezone.utc)
     return datetime.now(timezone.utc)
 
-
-def _get_previous_status(changelog: dict) -> Optional[str]:
-    """Extract previous status from changelog."""
-    if changelog.get("items"):
-        status_item = next(
-            (item for item in changelog["items"] if item.get("field") == "status"),
-            None
-        )
-        if status_item:
-            return status_item.get("fromString")
-    return None
-
-
 def _get_push_timestamp(payload: dict) -> datetime:
-    """Get timestamp from push event (uses latest commit)."""
+    """Get timestamp from a push event (uses the latest commit)."""
     commits = payload.get("commits", [])
     if commits:
-        ts_str = commits[-1].get("timestamp", "")
+        # The last commit in the list is the most recent one
+        ts_str = commits[-1].get("timestamp")
         if ts_str:
-            return datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
+            return _parse_iso_timestamp(ts_str)
     return datetime.now(timezone.utc)
 
-
-def _parse_gitlab_timestamp(ts_str: Optional[str]) -> datetime:
-    """Parse GitLab timestamp format."""
-    if ts_str:
-        # Handle format: "2025-12-13 18:51:33 UTC"
+def _parse_iso_timestamp(ts_str: Optional[str]) -> datetime:
+    """Parse various ISO 8601 timestamp formats from GitLab."""
+    if not ts_str:
+        return datetime.now(timezone.utc)
+    try:
+        # Handles formats like "2021-01-20T13:00:00Z" or "...-06:00"
+        return datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
+    except ValueError:
         try:
-            # Replace UTC with +00:00 for proper parsing
-            normalized = ts_str.replace(" UTC", "+00:00").replace(" ", "T", 1)
-            return datetime.fromisoformat(normalized)
+            # Handles format "2021-01-20 13:00:00 UTC"
+            ts_str_fixed = ts_str.replace(" UTC", "+00:00").replace(" ", "T")
+            return datetime.fromisoformat(ts_str_fixed)
         except ValueError:
-            try:
-                return datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
-            except ValueError:
-                pass
-    return datetime.now(timezone.utc)
-
-
-def _parse_deployment_timestamp(ts_str: Optional[str]) -> datetime:
-    """Parse deployment timestamp format."""
-    if ts_str:
-        # Handle format: "2025-12-13 18:52:26 +0000"
-        try:
-            return datetime.strptime(ts_str, "%Y-%m-%d %H:%M:%S %z")
-        except ValueError:
-            pass
-    return datetime.now(timezone.utc)
+            # Fallback for other unexpected formats
+            return datetime.now(timezone.utc)
