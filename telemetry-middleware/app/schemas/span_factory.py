@@ -27,7 +27,7 @@ from app.schemas.mappers import (
 
 logger = logging.getLogger(__name__)
 
-def add_span_event(span: Span, name: str, attributes: Dict[str, Any] = None):
+def add_span_event(span: Span, name: str, attributes: Optional[Dict[str, Any]] = None):
     """Adds a structured event (log) to a span."""
     if not attributes:
         attributes = {}

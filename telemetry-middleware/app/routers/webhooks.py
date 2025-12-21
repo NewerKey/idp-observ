@@ -16,10 +16,11 @@ from typing import Optional, Tuple
 
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import JSONResponse
-from prometheus_client import Counter
+from prometheus_client import Counter, Histogram
 
 from app.schemas.span_factory import get_span_factory, add_span_event
 from app.schemas.unified_schema import UnifiedEvent, EventType
+from app.services.state_manager import get_state_manager
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["webhooks"])
@@ -36,6 +37,18 @@ DEPLOYMENTS_COUNTER = Counter(
     "Total number of deployments",
     ["service_name", "status"]
 )
+
+
+# Histogram for Lead Time (Prometheus)
+# Buckets are in seconds (e.g., 5m, 15m, 1hr, 4hr, 1day, 3days, 1week)
+LEAD_TIME_BUCKETS = [300, 900, 3600, 14400, 86400, 259200, 604800]
+LEAD_TIME_HISTOGRAM = Histogram(
+    "dora_lead_time_for_change_seconds",
+    "Distribution of lead time for changes (first commit to deploy)",
+    ["service_name"],
+    buckets=LEAD_TIME_BUCKETS
+)
+
 
 # =============================================================================
 # Helper Functions
@@ -163,6 +176,7 @@ async def receive_gitlab_webhook(request: Request):
         raise HTTPException(status_code=400, detail=f"Failed to parse request body: {str(e)}")
     
     factory = get_span_factory()
+    state_manager = get_state_manager()
     span = None
     
     try:
@@ -176,23 +190,49 @@ async def receive_gitlab_webhook(request: Request):
         add_span_event(span, "payload.saved", {"filename": filename})
         
         # --- Step 3: Increment DORA metric for deployment events ---
-        if event.event_type == EventType.GITLAB_DEPLOYMENT:
+        if event.event_type == EventType.COMMIT_PUSHED and event.jira_key and event.timestamp:
+            add_span_event(span, "lead_time.start.candidate")
+            state_manager.record_first_commit(event.jira_key, event.timestamp)
+                                              
+        if event.event_type == EventType.DEPLOYMENT_COMPLETED:
             service_name = event.project or "unknown_service"
             status = event.status or "unknown"
             
+            # 1. Increment deployment frequency counter
             if status in ["success", "failed"]:
                 DEPLOYMENTS_COUNTER.labels(service_name=service_name, status=status).inc()
-                # Log that the metric was incremented as a span event
                 add_span_event(
                     span, 
                     "metric.incremented", 
-                    {
-                        "metric.name": "dora_deployments_total",
-                        "service.name": service_name,
-                        "status": status,
-                    }
+                    {"metric.name": "dora_deployments_total", "status": status}
                 )
 
+            # 2. On SUCCESS, calculate and record lead time
+            if status == "success" and event.jira_key and event.timestamp:
+                add_span_event(span, "lead_time.end.received")
+                commit_time = state_manager.get_and_clear_commit_time(event.jira_key)
+                
+                if commit_time:
+                    lead_time_seconds = (event.timestamp - commit_time).total_seconds()
+                    
+                    # Ensure lead time is not negative
+                    if lead_time_seconds >= 0:
+                        LEAD_TIME_HISTOGRAM.labels(service_name=service_name).observe(lead_time_seconds)
+                        add_span_event(
+                            span, 
+                            "metric.observed",
+                            {
+                                "metric.name": "dora_lead_time_for_change_seconds",
+                                "value": lead_time_seconds,
+                                "service.name": service_name
+                            }
+                        )
+                    else:
+                        add_span_event(span, "lead_time.calculation.failed", {"reason": "Negative lead time calculated, check clock sync."})
+                else:
+                    add_span_event(span, "lead_time.calculation.failed", {"reason": "Start commit time not found in state manager."})
+        
+        
         # --- Step 4: Finalize and end the span ---
         add_span_event(span, "processing.complete")
         factory.end_span_success(span)
