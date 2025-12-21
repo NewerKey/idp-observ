@@ -1,5 +1,8 @@
-# Grafana Datasource Provisioning
-# Automatically configures Prometheus as the primary data source
+# Grafana Datasource Provisioning - Prometheus
+# This file is valid for Grafana 10.x provisioning
+# IDE warnings can be ignored - Grafana will parse this correctly
+
+# yaml-language-server: $schema=
 
 apiVersion: 1
 
