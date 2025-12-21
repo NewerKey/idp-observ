@@ -27,6 +27,7 @@ from app.schemas.mappers import (
 
 logger = logging.getLogger(__name__)
 
+
 def add_span_event(span: Span, name: str, attributes: Optional[Dict[str, Any]] = None):
     """Adds a structured event (log) to a span."""
     if not attributes:
@@ -35,7 +36,9 @@ def add_span_event(span: Span, name: str, attributes: Optional[Dict[str, Any]] =
     span.add_event(name=name, attributes=safe_attributes)
     logger.info(f"EVENT: {name} | SpanID: {span.get_span_context().span_id:x} | {safe_attributes}")
 
+
 _tracer: Optional[trace.Tracer] = None
+
 def get_tracer() -> trace.Tracer:
     """Get or create the global tracer instance."""
     global _tracer
@@ -55,13 +58,12 @@ class SpanFactory:
         """Creates an OpenTelemetry span from a UnifiedEvent."""
         span_name = f"{event.source.value}.{event.event_type.value}"
         
-        # --- THIS IS THE CRITICAL FIX ---
-        # Create the SpanContext directly here using the correct OpenTelemetry objects.
+        # === CRITICAL FIX: Create SpanContext with proper TraceFlags ===
         span_context = SpanContext(
             trace_id=int(event.trace_id, 16),
             span_id=int(event.span_id, 16),
             is_remote=True,
-            trace_flags=TraceFlags.SAMPLED,  # Use the TraceFlags enum
+            trace_flags=TraceFlags(0x01),  # 0x01 = sampled
             trace_state=TraceState()
         )
         
@@ -120,28 +122,37 @@ class SpanFactory:
             span.set_attribute("workflow.previous_status", event.previous_status)
     
     def end_span_success(self, span: Span) -> None:
+        """End span with success status."""
         span.set_status(Status(StatusCode.OK))
         span.end()
         logger.debug("Span ended successfully")
     
     def end_span_error(self, span: Span, error: Exception) -> None:
+        """End span with error status."""
         span.set_status(Status(StatusCode.ERROR, str(error)))
         span.record_exception(error)
         span.end()
         logger.debug(f"Span ended with error: {error}")
     
     def _map_gitlab_payload(self, payload: dict) -> Optional[UnifiedEvent]:
+        """Map GitLab webhook payload to UnifiedEvent."""
         object_kind = payload.get("object_kind", "")
-        if object_kind == "push": return map_gitlab_push_event(payload)
-        elif object_kind == "merge_request": return map_gitlab_mr_event(payload)
-        elif object_kind == "pipeline": return map_gitlab_pipeline_event(payload)
-        elif object_kind == "deployment": return map_gitlab_deployment_event(payload)
+        if object_kind == "push":
+            return map_gitlab_push_event(payload)
+        elif object_kind == "merge_request":
+            return map_gitlab_mr_event(payload)
+        elif object_kind == "pipeline":
+            return map_gitlab_pipeline_event(payload)
+        elif object_kind == "deployment":
+            return map_gitlab_deployment_event(payload)
         else:
             logger.warning(f"Unknown GitLab object_kind: {object_kind}, trying push mapper")
             return map_gitlab_push_event(payload)
     
     def create_span_from_webhook(self, source: str, payload: dict) -> Tuple[Span, UnifiedEvent]:
+        """Create span from webhook payload."""
         event: Optional[UnifiedEvent] = None
+        
         if source == "jira":
             event = map_jira_event(payload)
         elif source == "gitlab":
@@ -163,8 +174,11 @@ class SpanFactory:
             
         return span, event
 
+
 _span_factory: Optional[SpanFactory] = None
+
 def get_span_factory() -> SpanFactory:
+    """Get or create the global SpanFactory instance."""
     global _span_factory
     if _span_factory is None:
         _span_factory = SpanFactory()
@@ -172,5 +186,6 @@ def get_span_factory() -> SpanFactory:
     return _span_factory
 
 def reset_span_factory() -> None:
+    """Reset the global SpanFactory instance (for testing)."""
     global _span_factory
     _span_factory = None
