@@ -8,7 +8,7 @@ import logging
 from typing import Tuple, Optional, Any, Dict
 
 # OpenTelemetry imports
-from opentelemetry import trace
+from opentelemetry import trace, context
 from opentelemetry.trace import (
     Span, Status, StatusCode, SpanKind,
     SpanContext, TraceFlags, TraceState
@@ -62,21 +62,25 @@ class SpanFactory:
         span_context = SpanContext(
             trace_id=int(event.trace_id, 16),
             span_id=int(event.span_id, 16),
-            is_remote=True,
+            is_remote=False,
             trace_flags=TraceFlags(0x01),  # 0x01 = sampled
             trace_state=TraceState()
         )
-        
-        # Create a parent context containing our remote span context
-        parent_context = trace.set_span_in_context(
-            trace.NonRecordingSpan(span_context)
+
+        #Create a context with this span as a NON-RECORDING span
+        # This sets the trace context without creating a fake parent
+        ctx = trace.set_span_in_context(
+            trace.NonRecordingSpan(span_context),
+            context.get_current()
         )
+        
         
         # Start the new span as a child of the remote context
         span = self.tracer.start_span(
             name=span_name,
-            context=parent_context,
+            context=ctx,
             kind=SpanKind.SERVER,
+            start_time=int(event.timestamp.timestamp() * 1e9) if event.timestamp else None,
         )
         
         self._add_standard_attributes(span, event)
