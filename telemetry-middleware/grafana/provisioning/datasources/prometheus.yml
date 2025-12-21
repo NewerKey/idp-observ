@@ -1,0 +1,19 @@
+# Grafana Datasource Provisioning - Prometheus
+# This file is valid for Grafana 10.x provisioning
+# IDE warnings can be ignored - Grafana will parse this correctly
+
+# yaml-language-server: $schema=
+
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: true
+    jsonData:
+      httpMethod: POST
+      timeInterval: 15s
+    version: 1

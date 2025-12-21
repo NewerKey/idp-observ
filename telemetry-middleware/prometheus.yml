@@ -1,21 +1,40 @@
+# Prometheus Configuration for DORA Metrics Collection
+# Scrapes telemetry middleware for custom metrics
+
 global:
-  # How frequently to scrape targets by default.
-  scrape_interval: 15s
-  # How long until a scrape request times out.
-  scrape_timeout: 10s
+  scrape_interval: 15s # How often to scrape targets
+  evaluation_interval: 15s # How often to evaluate rules
+  external_labels:
+    cluster: "thesis-observability"
+    environment: "development"
 
-# A list of scrape configurations.
+# Scrape configuration
 scrape_configs:
-  # Job 1: Scrape metrics from the Telemetry Middleware itself.
+  # Telemetry Middleware - DORA Metrics Source
   - job_name: "telemetry-middleware"
-
-    # This is the address of our middleware service.
-    # 'middleware:8000' works because Docker's networking resolves
-    # the service name 'middleware' to the correct container IP.
+    metrics_path: "/metrics"
     static_configs:
       - targets: ["middleware:8000"]
+        labels:
+          service: "telemetry-middleware"
+          component: "dora-metrics"
 
-  # Job 2: Prometheus also scrapes its own metrics for self-monitoring.
+    # Scrape more frequently for thesis experiments
+    scrape_interval: 10s
+    scrape_timeout: 5s
+
+  # Prometheus self-monitoring
   - job_name: "prometheus"
     static_configs:
       - targets: ["localhost:9090"]
+        labels:
+          service: "prometheus"
+
+  # Jaeger metrics
+  - job_name: "jaeger"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["jaeger:14269"]
+        labels:
+          service: "jaeger"
+    scrape_interval: 30s
