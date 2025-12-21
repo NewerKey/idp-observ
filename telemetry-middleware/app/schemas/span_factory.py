@@ -16,13 +16,15 @@ from datetime import datetime, timezone
 
 # OpenTelemetry imports
 from opentelemetry import trace
-from opentelemetry.trace import Span, Status, StatusCode, SpanKind
+from opentelemetry import trace
+from opentelemetry.trace import (
+    Span, Status, StatusCode, SpanKind,
+    SpanContext, TraceFlags, TraceState 
+)
 
 # Local imports
 from app.schemas.unified_schema import UnifiedEvent, EventType, EventSource
 from app.schemas.correlation_engine import CorrelationEngine
-
-# Import the FUNCTION-based mappers (not classes)
 from app.schemas.mappers import (
     map_jira_event,
     map_gitlab_push_event,
@@ -50,8 +52,6 @@ def add_span_event(span: Span, name: str, attributes: Dict[str, Any] = None):
 
 # Global tracer instance
 _tracer: Optional[trace.Tracer] = None
-
-
 def get_tracer() -> trace.Tracer:
     """Get or create the global tracer instance."""
     global _tracer
@@ -96,21 +96,27 @@ class SpanFactory:
         # Create span name from event type
         span_name = f"{event.source.value}.{event.event_type.value}"
         
-        # Create the span with our deterministic context
-        context = self.correlation_engine.create_span_context(
-            event.trace_id,
-            event.span_id
+        # This ensures the correct types are used and consolidates OTEL logic.
+        span_context = SpanContext(
+            trace_id=int(event.trace_id, 16),
+            span_id=int(event.span_id, 16),
+            is_remote=True,  # This tells OTEL we are linking to a remote context
+            trace_flags=TraceFlags.SAMPLED, # Use the TraceFlags enum member
+            trace_state=TraceState()
         )
         
-        # Start span with the deterministic context
+        # Create a parent context containing our remote span context
+        parent_context = trace.set_span_in_context(
+            trace.NonRecordingSpan(span_context)
+        )
+        
+        # Start the new span as a child of the remote context
         span = self.tracer.start_span(
             name=span_name,
-            context=trace.set_span_in_context(
-                trace.NonRecordingSpan(context)
-            ),
+            context=parent_context, # Use the correctly constructed parent context
             kind=SpanKind.SERVER,
         )
-        
+                
         # Add standard attributes
         self._add_standard_attributes(span, event)
         
