@@ -19,8 +19,6 @@ import re
 import uuid
 from typing import Optional
 
-# --- OpenTelemetry ---
-from opentelemetry.trace import SpanContext, TraceFlags, TraceState
 
 # Pattern matches Jira issue keys: PROJECT-NUMBER (e.g., TE-14, PROJ-123)
 JIRA_KEY_PATTERN = re.compile(r'\b([A-Z][A-Z0-9]+-\d+)\b')
@@ -133,28 +131,6 @@ class CorrelationEngine:
         """Extract Jira issue key from webhook payloads."""
         return extract_jira_key(payload, source)
     
-    # --- NEW METHOD TO FIX THE ERROR ---
-    def create_span_context(self, trace_id: str, span_id: str) -> SpanContext:
-        """
-        Create an OpenTelemetry SpanContext object.
-
-        This is required to start a new span with a specific,
-        deterministically generated TraceID.
-
-        Args:
-            trace_id: The 32-character hex TraceID.
-            span_id: The 16-character hex SpanID.
-            
-        Returns:
-            An OpenTelemetry SpanContext object.
-        """
-        return SpanContext(
-            trace_id=int(trace_id, 16),
-            span_id=int(span_id, 16),
-            is_remote=True,  # Important: tells OTEL this context is from an external source
-            trace_flags=TraceFlags.SAMPLED,
-            trace_state=TraceState()
-        )
 
     def correlate(self, payload: dict, source: str) -> tuple[Optional[str], str, str]:
         """Full correlation: extract key and generate IDs."""
