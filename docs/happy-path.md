@@ -54,7 +54,7 @@ Each work item is identified by a Jira key such as `TE-7`. This key is also used
 ### Step 3 – Branch created in GitLab
 
 - **Actor:** Developer (via Git)
-- **System:** GitLab
+- **System:** GitLab/Local Git
 - **Action:** Create a feature branch from `main` whose name starts with the Jira key, for example:
 
 ```bash
@@ -120,45 +120,17 @@ Each work item is identified by a Jira key such as `TE-7`. This key is also used
 
 ---
 
-## 4. Lead Time For Changes Definition(Thesis-specific)
+## 4. Lead Time For Changes Definition
 
 For issues in project `TE`, this thesis defines **Lead Time for Changes** as:
 
-> The elapsed time between the first transition of a Jira issue to **In Progress** and the successful completion of the `deploy-prod` job in the `production` environment for the merge commit that delivers that issue.
+According to "Accelerate" by Forsgren, Humble, and Kim:
 
-Formally:
+> Lead Time for Changes (LTC): The amount of time it takes a commit to get into production.
 
-- Start time
+`LTC = Time(Code Running in Production) - Time(Code Committed)`
+Key Timestamps:
 
-```bash
-start_time = timestamp(TE-n status change from "To Do" to "In Progress")
-```
+- _START_: First commit timestamp (Git commit time)
 
-- End time
-
-```bash
-end_time = timestamp(deploy-prod job succeeds for the pipeline that deploys the merge commit associated with TE-n to "production")
-```
-
-- Lead Time for Changes(LTC)
-
-  `LTC(TE-n) = end_time - start_time `
-
-This definition will be implemented in the Telemetry Middleware and validated by comparing automatically computed values with manual calculations using raw Jira and GitLab timestamps.
-
----
-
-## 5. Telemetry Integration(Preview)
-
-In later implementation stages:
-
-- Jira will send `issue_created` and `issue_updated` webhooks to `POST /webhook/jira` on the Telemetry Middleware
-
-- GitLab will send at least pipeline events (and optionally push / deployment events) to `POST /webhook/gitlab`.
-
-- The middleware will:
-  - Extract the Jira key (e.g. TE-7) from payloads.
-  - Compute TraceID = MD5("TE-7") and create OpenTelemetry spans, span events, and metrics.
-  - Export traces to Jaeger and metrics to Prometheus.
-
-These unified signals will later be surfaced through Grafana and Backstage to provide workflow‑level observability and automated DORA metrics.
+- _END_: Deployment completion timestamp (code running in production)

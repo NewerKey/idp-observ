@@ -1,11 +1,34 @@
-# Observability Experimental Platfrom
+# Observability Experimental Platfrom (idp-observe)
 
-This repository contains the experimental platform for the Bachelor's thesis, "Instrumenting Cross-System Development Workflows: A Study of Event Correlation and Distributed Tracing for GitLab-Jira Integration Using Modern Observability Platforms".
-The platform is a fully-featured [Backstage.io](https://backstage.io/) instance that serves as the subject of the experiment.
+By Yvette Nartey
 
-The goal of this project is to build and validate a cross-system instrumentation layer that captures and correlates events from a developer's workflow across Jira, GitHub, and a CI/CD pipeline. The correlated data is visualized using the open-source observability platform, [Honeycomb](https://www.honeycomb.io/)
+An experimental observability system. I created this system as a proof of concept idea for my Bachelor Thesis:
 
-## 1. System Architecture
+> Unified Workflow Observability in Platform Engineering: Automating DORA Metrics via Deterministic Trace Correlation and Unified Signals
+
+---
+
+## 📋 Table of Contents
+
+- [Overview](#overview)
+- [Architecture](#architecture)
+- [Project Structure](#project-structure)
+- [Prerequisites](#prerequisites)
+- [Quick Start](#quick-start)
+- [Configuration](#configuration)
+- [Usage](#usage)
+- [DORA Metrics](#dora-metrics)
+- [Troubleshooting](#troubleshooting)
+- [Development](#development)
+- [Testing](#testing)
+- [Contributing](#contributing)
+- [License](#license)
+
+---
+
+## System Architecture
+
+![Architecture](<System Context Diagram.jpg>)
 
 The complete system consists of three main parts:
 
