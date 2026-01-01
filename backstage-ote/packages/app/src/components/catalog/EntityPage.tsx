@@ -167,7 +167,11 @@ const serviceEntityPage = (
 
     {/* Jaeger Traces Tab */}
     <EntityLayout.Route path="/traces" title="Traces" if={isJaegerAvailable}>
-      <JaegerCard />
+      <Grid container spacing={3}>
+        <Grid item xs={12}>
+          <JaegerCard />
+        </Grid>
+      </Grid>
     </EntityLayout.Route>
 
     <EntityLayout.Route
