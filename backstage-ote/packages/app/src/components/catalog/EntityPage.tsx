@@ -59,7 +59,7 @@ import {
 } from '@backstage/plugin-kubernetes';
 
 import {
-  EntityJaegerContent,
+  JaegerCard,
   isJaegerAvailable,
 } from '@backstage-community/plugin-jaeger';
 
@@ -167,7 +167,7 @@ const serviceEntityPage = (
 
     {/* Jaeger Traces Tab */}
     <EntityLayout.Route path="/traces" title="Traces" if={isJaegerAvailable}>
-      <EntityJaegerContent />
+      <JaegerCard />
     </EntityLayout.Route>
 
     <EntityLayout.Route
