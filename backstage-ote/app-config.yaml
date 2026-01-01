@@ -5,7 +5,6 @@ app:
 organization:
   name: NewerKey
 
-
 backend:
   baseUrl: http://localhost:7007
   listen:
@@ -17,9 +16,8 @@ backend:
     methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
     credentials: true
 
-
 auth:
-  environment: development 
+  environment: development
   providers:
     github:
       development:
@@ -34,12 +32,25 @@ integrations:
   github:
     - host: github.com
       token: ${GITHUB_TOKEN}
-  
+
   gitlab:
     - host: gitlab.com
       token: ${GITLAB_TOKEN}
 
-#proxy:
+proxy:
+  # Route for Grafana
+  '/grafana/api':
+    target: 'http://grafana:3100/api'
+    changeOrigin: true
+    headers:
+      # Basic auth if configured
+      # Authorization: ${GRAFANA_AUTH_TOKEN}
+
+  # Route for Jaeger
+  '/jaeger/api':
+    target: 'http://jaeger:16686/api' # Docker Compose service name
+    changeOrigin: true
+
 techdocs:
   builder: 'local' # Alternatives - 'external'
   generator:
@@ -47,9 +58,8 @@ techdocs:
   publisher:
     type: 'local' # Alternatives - 'googleGcs' or 'awsS3'. Read documentation for using alternatives.
 
-
 #scaffolder:
-  # see https://backstage.io/docs/features/software-templates/configuration for software template options
+# see https://backstage.io/docs/features/software-templates/configuration for software template options
 
 catalog:
   import:
@@ -85,7 +95,7 @@ catalog:
     #     - allow: [User, Group]
 
 #kubernetes:
-  # see https://backstage.io/docs/features/kubernetes/configuration for kubernetes configuration options
+# see https://backstage.io/docs/features/kubernetes/configuration for kubernetes configuration options
 
 # see https://backstage.io/docs/permissions/getting-started for more on the permission framework
 permission:

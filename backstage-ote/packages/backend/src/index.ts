@@ -2,7 +2,7 @@ import path from 'path';
 import dotenv from 'dotenv';
 
 const envPath = path.resolve(__dirname, '../../../.env');
-const result = dotenv.config({path: envPath});
+const result = dotenv.config({ path: envPath });
 
 if (result.error) {
   console.warn(`Could not load .env file from ${envPath}`);
@@ -10,21 +10,20 @@ if (result.error) {
   console.log(`Loaded environment variables from ${envPath}`);
 }
 
-
 import { createBackend } from '@backstage/backend-defaults';
 import { createBackendModule } from '@backstage/backend-plugin-api'; // 1. Add this import
 import { githubAuthenticator } from '@backstage/plugin-auth-backend-module-github-provider';
 import {
-  authProvidersExtensionPoint, 
+  authProvidersExtensionPoint,
   createOAuthProviderFactory,
 } from '@backstage/plugin-auth-node';
 import { stringifyEntityRef } from '@backstage/catalog-model';
 import { gitlabAuthenticator } from '@backstage/plugin-auth-backend-module-gitlab-provider';
 
-
 const backend = createBackend();
 
 backend.add(import('@backstage/plugin-app-backend'));
+// For Grafana and Jaegar
 backend.add(import('@backstage/plugin-proxy-backend'));
 
 // scaffolder plugin
@@ -50,7 +49,6 @@ const customAuth = createBackendModule({
     reg.registerInit({
       deps: { providers: authProvidersExtensionPoint },
       async init({ providers }) {
-        
         // --- 2. Register GitHub ---
         providers.registerProvider({
           providerId: 'github',
@@ -59,9 +57,9 @@ const customAuth = createBackendModule({
             async signInResolver(info, ctx) {
               console.log('User attempting login:', info.result.fullProfile);
               //const { result: { fullProfile } } = info;
-              
+
               // GitHub Resolver Strategy
-              // Map everyone to 'guest' user 
+              // Map everyone to 'guest' user
               const userEntity = stringifyEntityRef({
                 kind: 'User',
                 namespace: 'default',
@@ -89,7 +87,7 @@ const customAuth = createBackendModule({
 
               // GitLab Resolver Strategy
               //const userId = fullProfile.username || 'unknown';
-              
+
               const userEntity = stringifyEntityRef({
                 kind: 'User',
                 namespace: 'default',
@@ -105,14 +103,12 @@ const customAuth = createBackendModule({
             },
           }),
         });
-        
       },
     });
   },
 });
 
-backend.add(customAuth)
-
+backend.add(customAuth);
 
 // catalog plugin
 backend.add(import('@backstage/plugin-catalog-backend'));
