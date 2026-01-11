@@ -1,10 +1,12 @@
 """
 Span Factory - Creates OpenTelemetry spans from UnifiedEvents
-
-TE-55: Refactored to handle SpanContext creation directly and add structured events.
+- Implements "Standard-First" Semantic Conventions
+- Adds Experimental Control Logic (Standard vs. Deterministic)
 """
 
 import logging
+import os
+import uuid
 from typing import Tuple, Optional, Any, Dict
 
 # OpenTelemetry imports
@@ -56,26 +58,43 @@ class SpanFactory:
     
     def create_span_from_event(self, event: UnifiedEvent) -> Span:
         """Creates an OpenTelemetry span from a UnifiedEvent."""
+        
+        # 1. Naming Strategy: Use the Event Type (e.g., "gitlab.pipeline.completed")
         span_name = f"{event.source.value}.{event.event_type.value}"
         
-        # === CRITICAL FIX: Create SpanContext with proper TraceFlags ===
+        # === EXPERIMENTAL CONTROL LOGIC (Thesis Requirement) ===
+        # Toggle between Control Group (Standard) and Experimental Group (Deterministic)
+        strategy = os.getenv("CORRELATION_STRATEGY", "deterministic")
+        
+        if strategy == "standard":
+            # CONTROL GROUP: Simulate broken/standard behavior
+            # Generate random IDs just like a standard tracing agent would
+            trace_id = int(uuid.uuid4().hex, 16)
+            span_id = int(uuid.uuid4().hex[:16], 16)
+            logger.info(f"Using STANDARD (Random) correlation for {event.jira_key}")
+        else:
+            # EXPERIMENTAL GROUP: Use Deterministic Correlation
+            # IDs are derived from the business key (Jira ID)
+            trace_id = int(event.trace_id, 16)
+            span_id = int(event.span_id, 16)
+            logger.info(f"Using DETERMINISTIC correlation for {event.jira_key}")
+
+        # Create SpanContext with the selected IDs
         span_context = SpanContext(
-            trace_id=int(event.trace_id, 16),
-            span_id=int(event.span_id, 16),
+            trace_id=trace_id,
+            span_id=span_id,
             is_remote=False,
             trace_flags=TraceFlags(0x01),  # 0x01 = sampled
             trace_state=TraceState()
         )
 
-        #Create a context with this span as a NON-RECORDING span
-        # This sets the trace context without creating a fake parent
+        # Set the context explicitly without creating a parent-child relationship
         ctx = trace.set_span_in_context(
             trace.NonRecordingSpan(span_context),
             context.get_current()
         )
         
-        
-        # Start the new span as a child of the remote context
+        # Start the span
         span = self.tracer.start_span(
             name=span_name,
             context=ctx,
@@ -83,47 +102,68 @@ class SpanFactory:
             start_time=int(event.timestamp.timestamp() * 1e9) if event.timestamp else None,
         )
         
-        self._add_standard_attributes(span, event)
-        self._add_event_attributes(span, event)
+        # Apply Attributes using the new Standard-First strategy
+        self._apply_semantic_conventions(span, event)
         
         return span
     
-    def _add_standard_attributes(self, span: Span, event: UnifiedEvent) -> None:
-        """Add standard attributes present on all spans."""
-        span.set_attribute("workflow.trace_id", event.trace_id)
-        span.set_attribute("workflow.span_id", event.span_id)
-        span.set_attribute("workflow.event_type", event.event_type.value)
-        span.set_attribute("workflow.source", event.source.value)
-        if event.jira_key:
-            span.set_attribute("workflow.jira_key", event.jira_key)
+    def _apply_semantic_conventions(self, span: Span, event: UnifiedEvent) -> None:
+        """
+        Maps UnifiedEvent to OpenTelemetry Attributes.
+        Strategy: Standard Conventions > Custom Workflow Attributes
+        """
+        
+        # === A. CORE IDENTITY ===
+        # Use standard service.namespace for Project grouping
         if event.project:
-            span.set_attribute("workflow.project", event.project)
-        if event.user:
-            span.set_attribute("workflow.user", event.user)
-        if event.timestamp:
-            span.set_attribute("workflow.timestamp", event.timestamp.isoformat())
-        if event.received_at:
-            span.set_attribute("workflow.received_at", event.received_at.isoformat())
-    
-    def _add_event_attributes(self, span: Span, event: UnifiedEvent) -> None:
-        """Add event-type-specific attributes."""
+            span.set_attribute("service.namespace", event.project)
+        
+        # === B. GIT SEMANTIC CONVENTIONS (git.*) ===
+        if event.commit_sha:
+            span.set_attribute("git.commit.sha", event.commit_sha)
+            span.set_attribute("git.commit.short", event.commit_sha[:8])
+            
         if event.ref:
-            span.set_attribute("git.ref", event.ref)
+            span.set_attribute("git.ref.name", event.ref)
+            # Helper logic to extract friendly branch names
             if event.ref.startswith("refs/heads/"):
                 span.set_attribute("git.branch", event.ref.replace("refs/heads/", ""))
             elif event.ref.startswith("refs/tags/"):
                 span.set_attribute("git.tag", event.ref.replace("refs/tags/", ""))
-        if event.commit_sha:
-            span.set_attribute("git.commit.sha", event.commit_sha)
-            span.set_attribute("git.commit.short", event.commit_sha[:8])
+            
+        # === C. CI/CD SEMANTIC CONVENTIONS (cicd.*) ===
         if event.pipeline_id:
-            span.set_attribute("ci.pipeline.id", str(event.pipeline_id))
+            span.set_attribute("cicd.pipeline.run.id", str(event.pipeline_id))
+        
         if event.environment:
             span.set_attribute("deployment.environment", event.environment)
+            
+        # Map Status to Standard Result & OTel Status Code
+        # This ensures red/green visualization in backends
         if event.status:
-            span.set_attribute("workflow.status", event.status)
+            normalized_status = event.status.lower()
+            if normalized_status in ["success", "merged", "done", "passed"]:
+                span.set_attribute("cicd.pipeline.result", "success")
+                span.set_status(Status(StatusCode.OK))
+            elif normalized_status in ["failed", "canceled", "error"]:
+                span.set_attribute("cicd.pipeline.result", "failure")
+                span.set_status(Status(StatusCode.ERROR))
+            
+        # === D. CUSTOM BUSINESS CONTEXT (workflow.*) ===
+        # Attributes that have no standard equivalent yet
+        if event.jira_key:
+            span.set_attribute("workflow.jira_key", event.jira_key)
+        
+        span.set_attribute("workflow.event_type", event.event_type.value)
+        span.set_attribute("workflow.source", event.source.value)
+        span.set_attribute("workflow.status", event.status or "unknown")
+        
         if event.previous_status:
             span.set_attribute("workflow.previous_status", event.previous_status)
+        
+        if event.user:
+            span.set_attribute("enduser.id", event.user)  # Standard
+            span.set_attribute("workflow.user", event.user) # Custom redundancy
     
     def end_span_success(self, span: Span) -> None:
         """End span with success status."""
@@ -169,6 +209,7 @@ class SpanFactory:
         
         span = self.create_span_from_event(event)
         
+        # Add high-level events for debugging trace flow
         add_span_event(span, "event.mapped", {"event.type": event.event_type.value})
         
         if event.jira_key:

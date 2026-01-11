@@ -3,10 +3,6 @@ Deterministic Trace Correlation Engine
 
 This module implements the core thesis contribution: correlating events
 from Jira and GitLab without traditional trace context propagation.
-
-Key Innovation:
-    TraceID = MD5(JiraKey)
-    
 This deterministic approach means:
 - Events from different systems automatically correlate
 - No need to modify Jira or GitLab to pass trace context
