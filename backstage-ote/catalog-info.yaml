@@ -2,12 +2,28 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: backstage-ote
-  description: An example of a Backstage application.
-  # Example for optional annotations
-  # annotations:
-  #   github.com/project-slug: backstage/backstage
-  #   backstage.io/techdocs-ref: dir:.
+  description: Backstage IDP for Unified Workflow Observability Thesis.
+  annotations:
+    # ---------------------------------------------------------
+    # JAEGER TRACING LINK
+    # 1. This connects the "Traces" tab in Backstage to Jaeger.
+    # 2. "telemetry-middleware" must match the service name
+    #    in Telemetry configuration.
+    # ---------------------------------------------------------
+    janus-idp.io/jaeger-service: telemetry-middleware
+
+    # ---------------------------------------------------------
+    # GRAFANA DORA METRICS LINK
+    # 1. This connects the "DORA Metrics" dashboard.
+    # Dashboard UID
+    #    (Found in URL: http://localhost:3000/d/[UID]/name)
+    # ---------------------------------------------------------
+    grafana/dashboard-uid: 'dora-metrics-overview'
+
+    # Optional: Link to source repo
+    # github.com/project-slug: your-username/backstage-ote
+
 spec:
-  type: website
-  owner: john@example.com
+  type: service
+  owner: user:guest
   lifecycle: experimental

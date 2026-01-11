@@ -330,7 +330,7 @@ def map_gitlab_deployment_event(payload: dict) -> Optional[UnifiedEvent]:
     trace_id = generate_trace_id(jira_key)
     span_id = generate_span_id()
 
-    timestamp = _parse_iso_timestamp(payload.get("status_changed_at"))
+    timestamp = _parse_gitlab_timestamp(payload.get("status_changed_at"))
 
     event = UnifiedEvent(
         trace_id=trace_id,
@@ -384,12 +384,16 @@ def _parse_iso_timestamp(ts_str: Optional[str]) -> datetime:
 
 
 def _parse_gitlab_timestamp(ts_str: Optional[str]) -> datetime:
-    """Parse GitLab's specific timestamp format: '2025-12-21 11:26:56 UTC'"""
+    """Parse GitLab's specific timestamp format: '2025-12-21 18:58:24 +0000'"""
     if not ts_str:
         return datetime.now(timezone.utc)
+    
     try:
-        # GitLab format: "2025-12-21 11:26:56 UTC"
-        return datetime.strptime(ts_str, "%Y-%m-%d %H:%M:%S %Z").replace(tzinfo=timezone.utc)
+        # GitLab format: "2025-12-21 18:58:24 +0000" or "2025-12-21 18:58:24 UTC"
+        # Note: %z (lowercase) handles numeric timezones like +0000, +0100
+        dt = datetime.strptime(ts_str, "%Y-%m-%d %H:%M:%S %z")
+        return dt.astimezone(timezone.utc)  # Convert to UTC
     except (ValueError, AttributeError):
-        # Fallback to ISO parser
+        # Fallback to ISO parser for other formats
+        logger.warning(f"Failed to parse GitLab timestamp, trying ISO format: {ts_str}")
         return _parse_iso_timestamp(ts_str)

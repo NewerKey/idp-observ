@@ -75,6 +75,7 @@ services:
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
       - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=30d"
       - "--web.enable-lifecycle"
     networks:
       - observability
@@ -91,10 +92,21 @@ services:
     ports:
       - "3100:3000" # to prevent clashing with backstage
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=admin
+      # Security Settings for Backstage embedding
+      - GF_SECURITY_ALLOW_EMBEDDING=true # Critical for iframe/Backstage usage
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
+
+      # Admin Credentials
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+
+      #Disable signup
       - GF_USERS_ALLOW_SIGN_UP=false
+
       # Pre-configure data sources
-      - GF_DATASOURCES_DEFAULT_NAME=Prometheus
+      - GF_PATHS_PROVISIONING=/etc/grafana/provisioning
+
     volumes:
       - grafana-storage:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro

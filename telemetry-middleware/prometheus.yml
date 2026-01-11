@@ -1,4 +1,4 @@
-# Prometheus Configuration for DORA Metrics Collection
+# Prometheus Configuration for Lead Time for Changes Metric Collection
 # Scrapes telemetry middleware for custom metrics
 
 global:

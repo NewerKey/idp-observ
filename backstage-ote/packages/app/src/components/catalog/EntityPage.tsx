@@ -58,6 +58,13 @@ import {
   isKubernetesAvailable,
 } from '@backstage/plugin-kubernetes';
 
+import {
+  JaegerCard,
+  isJaegerAvailable,
+} from '@backstage-community/plugin-jaeger';
+
+import { EntityGrafanaDashboardsCard } from '@backstage-community/plugin-grafana';
+
 const techdocsContent = (
   <EntityTechdocsContent>
     <TechDocsAddons>
@@ -140,6 +147,11 @@ const overviewContent = (
     <Grid item md={8} xs={12}>
       <EntityHasSubcomponentsCard variant="gridItem" />
     </Grid>
+
+    {/* Grafana */}
+    <Grid item md={6}>
+      <EntityGrafanaDashboardsCard />
+    </Grid>
   </Grid>
 );
 
@@ -151,6 +163,15 @@ const serviceEntityPage = (
 
     <EntityLayout.Route path="/ci-cd" title="CI/CD">
       {cicdContent}
+    </EntityLayout.Route>
+
+    {/* Jaeger Traces Tab */}
+    <EntityLayout.Route path="/traces" title="Traces" if={isJaegerAvailable}>
+      <Grid container spacing={3}>
+        <Grid item xs={12}>
+          <JaegerCard />
+        </Grid>
+      </Grid>
     </EntityLayout.Route>
 
     <EntityLayout.Route

@@ -3,31 +3,53 @@ stages:
   - test
   - deploy
 
-# 1) Build stage: placeholder for now
+# Artifacts tag with pipeline ID for traceability
+variables:
+  VERSION: "1.0.$CI_PIPELINE_IID"
+
+# 1) Build Stage Compile and Store
 build-job:
   stage: build
   image: alpine:3.19
   script:
-    - echo "Building project for branch $CI_COMMIT_BRANCH"
-    - echo "TODO add real build steps for Backstage / middleware later"
+    - echo "Building release version $VERSION..."
+    - mkdir -p dist
+    # Simulate compiling binary or packaging the applicaton
+    - echo "Middleware Binary v$VERSION - Built at $(date)" > dist/app_v$VERSION.bin
+    - echo "✅ Build complete."
+  artifacts:
+    # Stores the file in GitLab's Artifact Repositoty
+    paths:
+      - dist/
+    expire_in: "1 week"
 
-# 2) Test stage: simple Python syntax check for the middleware
+# 2) Test Stage: Verify the Code
 test-middleware:
   stage: test
   image: python:3.11-slim
   before_script:
     - pip install --no-cache-dir -r telemetry-middleware/requirements.txt
   script:
+    - echo "🧪 Running syntax checks..."
     - python -m compileall telemetry-middleware
-    - echo "Telemetry middleware syntax OK"
+    - echo "✅ Tests passed for version $VERSION"
 
-# 3) Deploy stage: dummy deploy to 'production' environment
+# 3) Deploy Stage: Promote to Registry
+# Simulates deployment by releasing the artifact to the production environment
 deploy-prod:
   stage: deploy
   image: alpine:3.19
+  dependencies:
+    - build-job
   script:
-    - echo "Deploying commit $CI_COMMIT_SHA from branch $CI_COMMIT_BRANCH to 'production'"
+    - echo "🚀 Promoting artifact to Production..."
+    # Verify the artifact was successfully passed from the build stage
+    - ls -l dist/app_v$VERSION.bin
+    - echo "✅ Artifact verification successful."
+    - echo "✅ Deployment to Internal Registry complete."
   environment:
+    # CRITICAL: The 'name' must be 'production' for middleware to detect it.
     name: production
+    url: https://gitlab.com/$CI_PROJECT_PATH/-/jobs/$CI_JOB_ID/artifacts/browse/dist
   only:
     - main
