@@ -11,6 +11,7 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.sdk.resources import Resource, SERVICE_NAME, SERVICE_VERSION
 from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
+from .id_generator import DeterministicIdGenerator
 
 logger = logging.getLogger(__name__)
 
@@ -51,11 +52,13 @@ def setup_telemetry(
         "deployment.environment": "development",
         "telemetry.sdk.language": "python",
     })
+
     
     logger.info(f"📊 Creating OpenTelemetry resource: {service_name} v{service_version}")
     
     # Step 2: Create TracerProvider with the resource
-    provider = TracerProvider(resource=resource)
+    provider = TracerProvider(resource=resource,
+                              id_generator=DeterministicIdGenerator())
     
     # Step 3: Configure OTLP exporter for Jaeger
     # Jaeger accepts OTLP on port 4317 (gRPC) or 4318 (HTTP)
