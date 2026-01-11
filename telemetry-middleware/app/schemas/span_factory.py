@@ -65,7 +65,7 @@ class SpanFactory:
         # === EXPERIMENTAL CONTROL LOGIC (Thesis Requirement) ===
         # Toggle between Control Group (Standard) and Experimental Group (Deterministic)
         #1. Determine IDs based on Strategy
-        strategy = os.getenv("CORRELATION_STRATEGY", "deterministic")
+        strategy = os.getenv("CORRELATION_STRATEGY", "deterministic").lower()
         
         if strategy == "standard":
             # CONTROL GROUP: Simulate broken/standard behavior
@@ -75,8 +75,13 @@ class SpanFactory:
         else:
             # EXPERIMENTAL GROUP: Use Deterministic Correlation
             # Use the IDs from the event
-            trace_id_int = int(event.trace_id, 16)
-            span_id_int = int(event.span_id, 16)
+            if event.trace_id and event.span_id:
+                trace_id_int = int(event.trace_id, 16)
+                span_id_int = int(event.span_id, 16)
+                # Fallback if mapping failed
+            else:
+                trace_id_int = None
+                span_id_int = None
 
         # 2. Set the IDs in the ContextVar
         # The DeterministicIdGenerator will pick these up immediately

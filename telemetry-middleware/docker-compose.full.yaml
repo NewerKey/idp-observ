@@ -12,6 +12,7 @@ services:
       - ./captured_payloads:/app/captured_payloads
     environment:
       - LOG_LEVEL=INFO
+      - CORRELATION_STRATEGY=${CORRELATION_STRATEGY}
       - OTEL_SERVICE_NAME=telemetry-middleware
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4317
       - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
@@ -99,7 +100,7 @@ services:
 
       # Admin Credentials
       - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=Telemetry25
 
       #Disable signup
       - GF_USERS_ALLOW_SIGN_UP=false
