@@ -7,11 +7,6 @@ backend:
     port: 7007
     host: 0.0.0.0
 
-cors:
-  origin: http://localhost:7007
-  methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
-  credentials: true
-
   database:
     client: pg
     connection:
@@ -19,9 +14,14 @@ cors:
       port: ${POSTGRES_PORT}
       user: ${POSTGRES_USER}
       password: ${POSTGRES_PASSWORD}
-    cache:
-      store: memory
+    # Optional: Ensure SSL is handled if needed, usually fine for local docker
 
+  cors:
+    origin: http://localhost:7007
+    methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
+    credentials: true
+
+# Root level keys
 catalog:
   import:
     entityFilename: catalog-info.yaml
@@ -33,12 +33,11 @@ catalog:
       target: /external-catalogs/telemetry-middleware/catalog-info.yaml
 
 proxy:
-  # OVERRIDE: Use Docker names here
   '/grafana/api':
-    target: http://grafana:3000/api # Internal container name & port
+    target: http://grafana:3000/api
     headers:
       Authorization: Bearer ${GRAFANA_TOKEN}
-      X-Forwarded-Host: localhost:3100 # Spoof the external URL for Grafana security checks
+      X-Forwarded-Host: localhost:3100
 
   '/jaeger/api':
     target: http://jaeger:16686/api
@@ -47,7 +46,6 @@ grafana:
   domain: http://localhost:3100
 
 jaeger:
-  # The User's browser still needs to reach localhost to open the full UI
   host: localhost
   port: 16686
 
