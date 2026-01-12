@@ -52,7 +52,7 @@ proxy:
 
 # iframe use
 grafana:
-  # This is the public URL the browser will use for the iframe
+  # This is the public URL the browser will use
   domain: http://localhost:3100
 
 jaeger:

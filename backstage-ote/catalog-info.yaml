@@ -16,15 +16,7 @@ metadata:
     # === JAEGER CONFIGURATION ===
     jaeger/service-name: telemetry-middleware
 
-    # === GRAFANA CONFIGURATION ===
-    grafana/dashboard-selector: "(tags @> 'dora')"
-
-    # 2. Or, a direct link to the dashboard (Standard Backstage convention)
-    # Replace 'dora-metrics' with the actual UID of your dashboard in Grafana
     grafana/dashboard-uid: 'dora-metrics-overview'
-
-    # 3. Quick link to alerts (optional)
-    grafana/alert-label-selector: 'service=telemetry-middleware'
 
 spec:
   type: service

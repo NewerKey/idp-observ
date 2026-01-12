@@ -59,9 +59,14 @@ import {
 } from '@backstage/plugin-kubernetes';
 
 import {
-  EntityJaegarContent,
+  JaegerCard,
   isJaegerAvailable,
 } from '@backstage-community/plugin-jaeger';
+
+import {
+  EntityGrafanaDashboardsCard,
+  EntityGrafanaAlertsCard,
+} from '@backstage-community/plugin-grafana';
 
 const techdocsContent = (
   <EntityTechdocsContent>
@@ -145,6 +150,10 @@ const overviewContent = (
     <Grid item md={8} xs={12}>
       <EntityHasSubcomponentsCard variant="gridItem" />
     </Grid>
+
+    <Grid item md={6} xs={12}>
+      <EntityGrafanaAlertsCard />
+    </Grid>
   </Grid>
 );
 
@@ -193,7 +202,11 @@ const serviceEntityPage = (
     </EntityLayout.Route>
 
     <EntityLayout.Route path="/traces" title="Traces" if={isJaegerAvailable}>
-      <EntityJaegarContent />
+      <JaegerCard />
+    </EntityLayout.Route>
+
+    <EntityLayout.Route path="/grafana" title="Dashboards">
+      <EntityGrafanaDashboardsCard />
     </EntityLayout.Route>
   </EntityLayout>
 );
