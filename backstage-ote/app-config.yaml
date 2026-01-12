@@ -76,8 +76,8 @@ catalog:
   rules:
     - allow: [Component, System, API, Resource, Location]
   locations:
-    - type: url
-      target: https://gitlab.com/experimental4520136/idp-observ/-/blob/main/telemetry-middleware/catalog-info.yaml
+    - type: file
+      target: /external-catalogs/telemetry-middleware/catalog-info.yaml
 
     # Local example data, file locations are relative to the backend process, typically `packages/backend`
     - type: file

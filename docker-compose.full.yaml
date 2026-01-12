@@ -176,6 +176,8 @@ services:
       - grafana
     networks:
       - observability
+    volumes:
+      - ./telemetry-middleware:/external-catalogs/telemetry-middleware
 
 networks:
   observability:
