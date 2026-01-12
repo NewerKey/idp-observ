@@ -31,6 +31,8 @@ catalog:
   locations:
     - type: url
       target: https://gitlab.com/experimental4520136/idp-observ/-/blob/main/telemetry-middleware/catalog-info.yaml
+      rules:
+        - allow: [Component, System, Domain, User, Group]
 
 proxy:
   '/grafana/api':
