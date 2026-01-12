@@ -1,0 +1,32 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: telemetry-middleware
+  description: The core thesis engine for deterministic tracing.
+  tags:
+    - python
+    - observability
+    - thesis
+  links:
+    - url: http://localhost:8000/docs
+      title: API Documentation
+      icon: doc
+    - url: http://localhost:3100/d/dora-metrics-overview/dora-metrics-overview?orgId=1&refresh=10s
+      title: Full Grafana Dashboard
+      icon: dashboard
+    - url: http://localhost:16686/search
+      title: Jaeger UI
+      icon: search
+
+  annotations:
+    # === JAEGER AND GRAFANA CONFIGURATION ===
+    jaeger/service-name: telemetry-middleware
+    grafana/dashboard-uid: "dora-metrics-overview"
+    grafana/tag-selector: "dora"
+    grafana/alert-label-selector: "service=telemetry-middleware"
+
+spec:
+  type: service
+  lifecycle: experimental
+  owner: user:guest
+  system: observability

@@ -1,25 +1,26 @@
 apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
-  name: telemetry-middleware
-  description: The core thesis engine for deterministic tracing.
+  name: backstage-ote
+  title: Internal Developer Portal
+  description: The central portal for the Thesis Observability Stack (IDP).
   tags:
-    - python
-    - observability
-    - thesis
+    - idp
+    - backstage
+    - platform
+    - react
   links:
-    - url: http://localhost:8000/docs
-      title: API Documentation
-      icon: help
-
-  annotations:
-    # === JAEGER CONFIGURATION ===
-    jaeger/service-name: telemetry-middleware
-
-    grafana/dashboard-uid: 'dora-metrics-overview'
-
+    - url: https://backstage.io/docs
+      title: Backstage Documentation
+      icon: doc
+    - url: http://localhost:3100
+      title: Grafana (Admin)
+      icon: dashboard
+    - url: http://localhost:16686
+      title: Jaeger (Admin)
+      icon: search
 spec:
-  type: service
-  lifecycle: experimental
+  type: website
+  lifecycle: production
   owner: user:guest
   system: observability

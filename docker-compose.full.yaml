@@ -1,15 +1,16 @@
-# Docker Compose - Full Observability Stack
+# Docker Compose - Full Observability Stack with Backstage
 # Usage: docker-compose -f docker-compose.full.yaml up --build
 
 services:
+  # 1. TELEMETRY MIDDLEWARE STACK
   middleware:
-    build: .
+    build: ./telemetry-middleware
     container_name: telemetry-middleware
     ports:
       - "8000:8000"
     volumes:
-      - ./app:/app/app:ro
-      - ./captured_payloads:/app/captured_payloads
+      - ./telemetry-middleware/app:/app/app:ro
+      - ./telemetry-middleware/captured_payloads:/app/captured_payloads
     environment:
       - LOG_LEVEL=INFO
       - CORRELATION_STRATEGY=${CORRELATION_STRATEGY}
@@ -30,7 +31,6 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 10s
 
   ngrok:
     image: ngrok/ngrok:latest
@@ -45,7 +45,7 @@ services:
     networks:
       - observability
 
-  # Jaeger for distributed tracing
+  # 2. OBSERVABILITY INFRASTRUCTURE (Jaeger, Prom, Grafana)
   jaeger:
     image: jaegertracing/all-in-one:1.53
     container_name: jaeger
@@ -71,7 +71,7 @@ services:
     ports:
       - "9090:9090"
     volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./telemetry-middleware/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-storage:/prometheus
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
@@ -91,7 +91,7 @@ services:
     image: grafana/grafana:10.2.2
     container_name: grafana
     ports:
-      - "3100:3000" # to prevent clashing with backstage
+      - "3100:3000" # to prevent clashing with backstage (Host: 3100 -> Container:3000)
     environment:
       # Security Settings for Backstage embedding
       - GF_SECURITY_ALLOW_EMBEDDING=true # Critical for iframe/Backstage usage
@@ -113,18 +113,75 @@ services:
 
     volumes:
       - grafana-storage:/var/lib/grafana
-      - ./grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./telemetry-middleware/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./telemetry-middleware/grafana/dashboards:/var/lib/grafana/dashboards:ro
     depends_on:
       - prometheus
       - jaeger
     networks:
       - observability
 
-volumes:
-  grafana-storage:
-  prometheus-storage:
+  # ===========
+  # IDP BACKSTAGE
+  # ============
+
+  idp-postgres:
+    image: postgres:13.2-alpine
+    container_name: idp-postgres
+    restart: always
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=backstage_catalog
+    ports:
+      - "5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks:
+      - observability
+
+  backstage:
+    build:
+      context: ./backstage-ote
+      dockerfile: packages/backend/Dockerfile
+    container_name: backstage
+    ports:
+      - "7007:7007"
+    command:
+      [
+        "node",
+        "packages/backend",
+        "--config",
+        "app-config.yaml",
+        "--config",
+        "app-config.docker.yaml",
+      ]
+    environment:
+      - POSTGRES_HOST=idp-postgres
+      - POSTGRES_PORT=5432 # Hardcoded internal port is safer
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      # Integrations
+      - GITHUB_CLIENT_ID=${GITHUB_CLIENT_ID}
+      - GITHUB_CLIENT_SECRET=${GITHUB_CLIENT_SECRET}
+      - GITHUB_TOKEN=${GITHUB_TOKEN}
+      - GITLAB_CLIENT_ID=${GITLAB_CLIENT_ID}
+      - GITLAB_CLIENT_SECRET=${GITLAB_CLIENT_SECRET}
+      - GITLAB_TOKEN=${GITLAB_TOKEN}
+      # Telemetry Access
+      - GRAFANA_TOKEN=${GRAFANA_TOKEN}
+    depends_on:
+      - idp-postgres
+      - jaeger
+      - grafana
+    networks:
+      - observability
 
 networks:
   observability:
     driver: bridge
+
+volumes:
+  grafana-storage:
+  prometheus-storage:
+  db-data:
