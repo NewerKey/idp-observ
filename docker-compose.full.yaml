@@ -178,6 +178,7 @@ services:
       - observability
     volumes:
       - ./telemetry-middleware:/external-catalogs/telemetry-middleware
+      - ./backstage-ote/app-config.docker.yaml:/app/app-config.docker.yaml
 
 networks:
   observability:
