@@ -19,6 +19,8 @@ backend:
 auth:
   environment: development
   providers:
+    guest:
+      dangerouslyAllowSignInWithoutUserInCatalog: true
     github:
       development:
         clientId: ${GITHUB_CLIENT_ID}
@@ -37,78 +39,16 @@ integrations:
     - host: gitlab.com
       token: ${GITLAB_TOKEN}
 
-proxy:
-  # Route for Grafana
-  '/grafana/api':
-    target: 'http://localhost:3100/api'
-    changeOrigin: true
-    headers:
-      Authorization: Bearer ${GRAFANA_TOKEN}
-
-  # Route for Jaeger
-  '/jaeger/api':
-    target: 'http://localhost:16686/api'
-    changeOrigin: true
-
-# iframe use
-grafana:
-  # This is the public URL the browser will use
-  domain: http://localhost:3100
-
-jaeger:
-  host: localhost
-  port: 16686
-
 techdocs:
-  builder: 'local' # Alternatives - 'external'
+  builder: 'local'
   generator:
-    runIn: 'docker' # Alternatives - 'local'
+    runIn: 'local'
   publisher:
     type: 'local' # Alternatives - 'googleGcs' or 'awsS3'. Read documentation for using alternatives.
 
 #scaffolder:
 # see https://backstage.io/docs/features/software-templates/configuration for software template options
 
-catalog:
-  import:
-    entityFilename: catalog-info.yaml
-    pullRequestBranchName: backstage-integration
-  rules:
-    - allow: [Component, System, API, Resource, Domain, Location]
-  locations:
-    # Local example data, file locations are relative to the backend process, typically `packages/backend`
-    - type: file
-      target: ../../examples/entities.yaml
-
-    # Local example template
-    - type: file
-      target: ../../examples/template/template.yaml
-      rules:
-        - allow: [Template]
-
-    # Local example organizational data
-    - type: file
-      target: ../../examples/org.yaml
-      rules:
-        - allow: [User, Group]
-
-    - type: file
-      target: catalog-info.yaml
-
-    ## Uncomment these lines to add more example data
-    # - type: url
-    #   target: https://github.com/backstage/backstage/blob/master/packages/catalog-model/examples/all.yaml
-
-    ## Uncomment these lines to add an example org
-    # - type: url
-    #   target: https://github.com/backstage/backstage/blob/master/packages/catalog-model/examples/acme-corp.yaml
-    #   rules:
-    #     - allow: [User, Group]
-
-#kubernetes:
-# see https://backstage.io/docs/features/kubernetes/configuration for kubernetes configuration options
-
-# see https://backstage.io/docs/permissions/getting-started for more on the permission framework
 permission:
   # setting this to `false` will disable permissions
   enabled: true

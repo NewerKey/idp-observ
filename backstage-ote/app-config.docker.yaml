@@ -29,18 +29,18 @@ catalog:
   rules:
     - allow: [Component, System, API, Resource, Domain, Location]
   locations:
-    - type: file
-      target: /external-catalogs/telemetry-middleware/catalog-info.yaml
+    - type: url
+      target: https://gitlab.com/experimental4520136/idp-observ/-/blob/main/telemetry-middleware/catalog-info.yaml
 
 proxy:
   '/grafana/api':
     target: http://grafana:3000/api
     headers:
       Authorization: Bearer ${GRAFANA_TOKEN}
-      X-Forwarded-Host: localhost:3100
 
   '/jaeger/api':
     target: http://jaeger:16686/api
+    changeOrigin: true
 
 grafana:
   domain: http://localhost:3100
