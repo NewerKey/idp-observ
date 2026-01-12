@@ -28,7 +28,7 @@ metadata:
 spec:
   type: service
   lifecycle: experimental
-  owner: user:guest
+  owner: user:yvette-nartey
   system: observability
 
 ---
@@ -40,7 +40,7 @@ metadata:
   title: Observability Stack
   description: The collection of tools (Middleware, Jaeger, Grafana) for the Thesis.
 spec:
-  owner: user:guest
+  owner: user:yvette-nartey
   domain: internal-developer-platform
 
 ---
@@ -51,4 +51,16 @@ metadata:
   title: IDP Domain
   description: The domain for developer experience tools.
 spec:
-  owner: user:guest
+  owner: user:yvette-nartey
+
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: yvette-nartey
+spec:
+  profile:
+    displayName: Yvette Nartey
+    email: yvette.nartey@code.berlin
+    picture: https://api.dicebear.com/9.x/lorelei/svg?flip=true
+  memberOf: []
