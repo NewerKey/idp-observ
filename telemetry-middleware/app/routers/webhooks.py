@@ -119,3 +119,37 @@ async def receive_gitlab_webhook(request: Request, background_tasks: BackgroundT
     background_tasks.add_task(process_gitlab_event, payload)
     
     return {"status": "accepted", "message": "Processing in background"}
+
+# DEBUG ENDPOINTS (Thesis Utilities)
+
+@router.get("/debug/state")
+async def get_workflow_state():
+    """
+    View the current in-memory state of DORA metrics tracking.
+    Shows which Jira keys have a 'First Commit' recorded but no deployment yet.
+    """
+    manager = get_state_manager()
+    state = manager.get_all_state()
+    
+    return {
+        "count": len(state),
+        "active_workflows": state,
+        "message": "These keys are waiting for a deployment event to calculate Lead Time."
+    }
+
+@router.post("/debug/reset")
+async def reset_state():
+    """
+    Reset the internal state manager.
+    Useful when starting a new experiment run for the thesis.
+    """
+    manager = get_state_manager()
+    manager.reset()
+    
+    # Also reset the Prometheus counters if you want a true clean slate
+    # (Optional: depends if you want to clear historical metrics too)
+    from app.metrics import DEPLOYMENTS_COUNTER, LEAD_TIME_HISTOGRAM
+    # Note: Prometheus client doesn't easily support clearing all metrics without restart,
+    # but clearing our app state ensures no OLD commits trigger NEW lead times.
+    
+    return {"status": "reset", "message": "Workflow state cleared."}
