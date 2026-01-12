@@ -25,7 +25,7 @@ cors:
 proxy:
   # OVERRIDE: Use Docker names here
   '/grafana/api':
-    target: http://grafana:3100 # Internal container name & port
+    target: http://grafana:3000/api # Internal container name & port
     headers:
       Authorization: Bearer ${GRAFANA_TOKEN}
       X-Forwarded-Host: localhost:3100 # Spoof the external URL for Grafana security checks
