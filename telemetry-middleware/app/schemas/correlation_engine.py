@@ -13,24 +13,42 @@ This deterministic approach means:
 import hashlib
 import re
 import uuid
-from typing import Optional
+import random
+import logging
+from typing import Optional, Tuple
 
+logger = logging.getLogger(__name__)
 
 # Pattern matches Jira issue keys: PROJECT-NUMBER (e.g., TE-14, PROJ-123)
 JIRA_KEY_PATTERN = re.compile(r'\b([A-Z][A-Z0-9]+-\d+)\b')
 
 
 # ============================================================
-# STANDALONE FUNCTIONS (for direct import)
+# STANDALONE FUNCTIONS (Functional Interface)
 # ============================================================
 
-def generate_trace_id(jira_key: str) -> str:
-    """Generate a deterministic TraceID from a Jira issue key."""
-    return hashlib.md5(jira_key.encode()).hexdigest()
+def generate_trace_id(jira_key: Optional[str]) -> str:
+    """
+    Generate a deterministic TraceID from a Jira issue key.
+    
+    Algorithm: MD5(jira_key) -> 32 hex chars (128-bit)
+    Fallback: Random 128-bit hex if key is None (Standard behavior)
+    """
+    if not jira_key:
+        # Fallback for non-correlated events (Control Group / Noise)
+        return format(random.getrandbits(128), '032x')
+        
+    try:
+        # The Thesis "Secret Sauce": Deterministic Hashing
+        return hashlib.md5(jira_key.encode("utf-8")).hexdigest()
+    except Exception as e:
+        logger.error(f"Failed to generate trace ID for {jira_key}: {e}")
+        return format(random.getrandbits(128), '032x')
 
 
 def generate_span_id() -> str:
     """Generate a unique SpanID for individual events."""
+    # UUID4 is 128-bit, so taking the first 16 chars for 64-bit SpanID
     return uuid.uuid4().hex[:16]
 
 
@@ -52,7 +70,9 @@ def _extract_from_jira(payload: dict) -> Optional[str]:
 
 
 def _extract_from_gitlab(payload: dict) -> Optional[str]:
-    """Extract Jira key from GitLab webhook payload in a robust way."""
+    """Extract Jira key from GitLab webhook payload in a robust way.
+    Checks: Branch names, Commit messages, MR titles, Deployment refs.
+    """
     candidates = []
     
     # 1. Branch reference
@@ -79,7 +99,7 @@ def _extract_from_gitlab(payload: dict) -> Optional[str]:
     if commit_title:
         candidates.append(commit_title)
     
-    # 5. Object attributes
+    # 5. Object attributes (Pipelines)
     obj_attrs = payload.get("object_attributes")
     if isinstance(obj_attrs, dict):
         candidates.append(obj_attrs.get("title", ""))
@@ -87,14 +107,8 @@ def _extract_from_gitlab(payload: dict) -> Optional[str]:
         nested_commit = obj_attrs.get("commit")
         if isinstance(nested_commit, dict):
             candidates.append(nested_commit.get("message", ""))
-
-    # 6. Merge request info
-    mr = payload.get("merge_request")
-    if isinstance(mr, dict):
-        candidates.append(mr.get("title", ""))
-        candidates.append(mr.get("source_branch", ""))
     
-    # Find first match
+    # Scan all candidates for the pattern
     for text in candidates:
         if text and isinstance(text, str):
             match = JIRA_KEY_PATTERN.search(text)
@@ -109,34 +123,19 @@ def _extract_from_gitlab(payload: dict) -> Optional[str]:
 # ============================================================
 
 class CorrelationEngine:
-    """Class wrapper for correlation functions."""
+    """
+    Class wrapper for correlation functions.
+    Maintained for backward compatibility with older tests.
+    """
     
     def __init__(self):
-        """Initialize the correlation engine."""
         self.jira_key_pattern = JIRA_KEY_PATTERN
     
     def generate_trace_id(self, jira_key: str) -> str:
-        """Generate a deterministic TraceID from a Jira issue key."""
         return generate_trace_id(jira_key)
     
     def generate_span_id(self) -> str:
-        """Generate a unique SpanID for individual events."""
         return generate_span_id()
     
     def extract_jira_key(self, payload: dict, source: str) -> Optional[str]:
-        """Extract Jira issue key from webhook payloads."""
         return extract_jira_key(payload, source)
-    
-
-    def correlate(self, payload: dict, source: str) -> tuple[Optional[str], str, str]:
-        """Full correlation: extract key and generate IDs."""
-        jira_key = self.extract_jira_key(payload, source)
-        
-        if jira_key:
-            trace_id = self.generate_trace_id(jira_key)
-        else:
-            trace_id = uuid.uuid4().hex
-        
-        span_id = self.generate_span_id()
-        
-        return jira_key, trace_id, span_id

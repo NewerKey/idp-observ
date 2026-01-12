@@ -19,7 +19,6 @@ from app.id_generator import current_ids
 
 # Local imports
 from app.schemas.unified_schema import UnifiedEvent
-from app.schemas.correlation_engine import CorrelationEngine
 from app.schemas.mappers import (
     map_jira_event,
     map_gitlab_push_event,
@@ -54,7 +53,6 @@ class SpanFactory:
     
     def __init__(self):
         self.tracer = get_tracer()
-        self.correlation_engine = CorrelationEngine()
     
     def create_span_from_event(self, event: UnifiedEvent) -> Span:
         """Creates an OpenTelemetry span from a UnifiedEvent."""
