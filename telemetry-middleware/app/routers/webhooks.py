@@ -51,6 +51,10 @@ def process_gitlab_event(payload: dict):
     
     try:
         span, event = factory.create_span_from_webhook("gitlab", payload)
+
+        if span is None or event is None:
+            logger.info("Skipped processing (No Jira Key or irrelevant event).")
+            return # Stop the background task here
         
         # Save payload
         filename = save_payload(f"gitlab_{event.event_type.value}", payload)

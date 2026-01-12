@@ -191,7 +191,7 @@ class SpanFactory:
             logger.warning(f"Unknown GitLab object_kind: {object_kind}, trying push mapper")
             return map_gitlab_push_event(payload)
     
-    def create_span_from_webhook(self, source: str, payload: dict) -> Tuple[Span, UnifiedEvent]:
+    def create_span_from_webhook(self, source: str, payload: dict) -> Tuple[Optional[Span], Optional[UnifiedEvent]]:
         """Create span from webhook payload."""
         event: Optional[UnifiedEvent] = None
         
@@ -203,7 +203,8 @@ class SpanFactory:
             raise ValueError(f"Unknown source: {source}")
         
         if event is None:
-            raise ValueError(f"Failed to map {source} payload to UnifiedEvent.")
+            logger.info(f"Skipping {source} event: No Jira key or relevant status found.")
+            return None, None
         
         span = self.create_span_from_event(event)
         
