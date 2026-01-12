@@ -31,7 +31,12 @@ proxy:
       X-Forwarded-Host: localhost:3100 # Spoof the external URL for Grafana security checks
 
   '/jaeger/api':
-    target: http://jaeger:16686
+    target: http://jaeger:16686/api
+
+jaeger:
+  # The User's browser still needs to reach localhost to open the full UI
+  host: localhost
+  port: 16686
 
 techdocs:
   generator:

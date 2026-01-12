@@ -47,7 +47,7 @@ proxy:
 
   # Route for Jaeger
   '/jaeger/api':
-    target: 'http://localhost:16686'
+    target: 'http://localhost:16686/api'
     changeOrigin: true
 
 # iframe use
