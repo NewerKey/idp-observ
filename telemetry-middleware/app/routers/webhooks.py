@@ -1,12 +1,5 @@
 """
-Webhook Router - Receives and processes Jira/GitLab webhooks
-
-Creates OpenTelemetry spans with deterministic trace context for each
-webhook event, enabling unified observability across the delivery workflow.
-
-TE-38: Enhanced with proper error handling and input validation.
-TE-54: Added Prometheus metrics for DORA tracking
-TE-Fix: Added Context detachment to prevent 'Ghost Parents' from Ngrok headers.
+Router that handles HTTP request/response and delegates the work
 """
 
 import json
