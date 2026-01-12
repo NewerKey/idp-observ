@@ -98,6 +98,9 @@ services:
       - GF_AUTH_ANONYMOUS_ENABLED=true
       - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
 
+      - GF_SERVER_ROOT_URL=http://localhost:3100
+      - GF_SERVER_SERVE_FROM_SUB_PATH=false
+
       # Admin Credentials
       - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=Telemetry25
