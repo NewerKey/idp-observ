@@ -1,29 +1,33 @@
 apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
-  name: backstage-ote
-  description: Backstage IDP for Unified Workflow Observability Thesis.
-  annotations:
-    # ---------------------------------------------------------
-    # JAEGER TRACING LINK
-    # 1. This connects the "Traces" tab in Backstage to Jaeger.
-    # 2. "telemetry-middleware" must match the service name
-    #    in Telemetry configuration.
-    # ---------------------------------------------------------
-    janus-idp.io/jaeger-service: telemetry-middleware
+  name: telemetry-middleware
+  description: The core thesis engine for deterministic tracing.
+  tags:
+    - python
+    - observability
+    - thesis
+  links:
+    - url: http://localhost:8000/docs
+      title: API Documentation
+      icon: help
 
-    # ---------------------------------------------------------
-    # GRAFANA DORA METRICS LINK
-    # 1. This connects the "DORA Metrics" dashboard.
-    # Dashboard UID
-    #    (Found in URL: http://localhost:3000/d/[UID]/name)
-    # ---------------------------------------------------------
+  annotations:
+    # === JAEGER CONFIGURATION ===
+    jaeger/service-name: telemetry-middleware
+
+    # === GRAFANA CONFIGURATION ===
+    grafana/dashboard-selector: "(tags @> 'dora')"
+
+    # 2. Or, a direct link to the dashboard (Standard Backstage convention)
+    # Replace 'dora-metrics' with the actual UID of your dashboard in Grafana
     grafana/dashboard-uid: 'dora-metrics-overview'
 
-    # Optional: Link to source repo
-    # github.com/project-slug: your-username/backstage-ote
+    # 3. Quick link to alerts (optional)
+    grafana/alert-label-selector: 'service=telemetry-middleware'
 
 spec:
   type: service
-  owner: user:guest
   lifecycle: experimental
+  owner: user:guest
+  system: observability

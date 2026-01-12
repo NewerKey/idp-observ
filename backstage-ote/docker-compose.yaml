@@ -1,11 +1,11 @@
-services: 
-# ----------
-# 1. Database Service 
-# -----------
+services:
+  # ----------
+  # 1. Database Service
+  # -----------
   idp-postgres:
     image: postgres:13.2-alpine
     restart: always
-    environment: 
+    environment:
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - POSTGRES_DB=backstage_catalog
@@ -13,17 +13,27 @@ services:
       - '5433:5432'
     volumes:
       - db-data:/var/lib/postgresql/data
+    networks:
+      - default
 
-# --------
-# Backstage App Service 
-# --------
+  # --------
+  # Backstage App Service
+  # --------
   backstage:
     build:
       context: .
       dockerfile: packages/backend/Dockerfile
     ports:
       - '7007:7007'
-    command: ["node", "packages/backend", "--config", "app-config.yaml", "--config", "app-config.docker.yaml"]
+    command:
+      [
+        'node',
+        'packages/backend',
+        '--config',
+        'app-config.yaml',
+        '--config',
+        'app-config.docker.yaml',
+      ]
     environment:
       - POSTGRES_HOST=idp-postgres
       - POSTGRES_PORT=${POSTGRES_PORT}
@@ -41,7 +51,14 @@ services:
       - GITLAB_TOKEN=${GITLAB_TOKEN}
     depends_on:
       - idp-postgres
+    networks:
+      - default
+      - observability #joins observability network
+
+networks:
+  observability:
+    external: true # Tells to use network created by other compose file
+    name: observability
 
 volumes:
   db-data:
-
