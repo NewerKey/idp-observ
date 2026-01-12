@@ -52,14 +52,3 @@ metadata:
   description: The domain for developer experience tools.
 spec:
   owner: user:guest
-
----
-apiVersion: backstage.io/v1alpha1
-kind: User
-metadata:
-  name: guest
-spec:
-  profile:
-    displayName: Yvette Nartey
-    email: yvette.nartey@code.berlin
-  memberOf: []
