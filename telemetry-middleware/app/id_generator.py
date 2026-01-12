@@ -31,3 +31,26 @@ class DeterministicIdGenerator(IdGenerator):
         if ids:
             return ids[0]
         return random.getrandbits(128)
+    
+class DeterministicContext:
+    """
+    Context Manager to safely set and unset deterministic IDs.
+    
+    Usage:
+        with DeterministicContext(trace_id, span_id):
+            tracer.start_as_current_span(...)
+    """
+    def __init__(self, trace_id: int, span_id: int):
+        self.trace_id = trace_id
+        self.span_id = span_id
+        self.token: Optional[Token] = None
+
+    def __enter__(self):
+        # Set the IDs in the ContextVar and save the token
+        self.token = current_ids.set((self.trace_id, self.span_id))
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        # Reset the ContextVar to its previous value (usually None)
+        if self.token:
+            current_ids.reset(self.token)

@@ -3,7 +3,7 @@ Telemetry Middleware - Main Application Entry Point
 
 This FastAPI application receives webhook events from Jira and GitLab,
 applies deterministic correlation (TraceID = MD5(JiraKey)), and exports
-unified observability signals to Jaeger/Prometheus.
+unified observability signals to Jaeger and Prometheus.
 
 """
 import logging
@@ -16,7 +16,6 @@ from app.telemetry import setup_telemetry, shutdown_telemetry
 
 from prometheus_fastapi_instrumentator import Instrumentator
 
-from fastapi.responses import RedirectResponse, PlainTextResponse
 from app.routers import health, webhooks
 
 
@@ -36,10 +35,7 @@ OTLP_ENDPOINT = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4317"
 async def lifespan(app: FastAPI):
     """
     Application lifespan manager.
-    
-    Handles startup and shutdown events:
-    - Startup: Initialize OpenTelemetry
-    - Shutdown: Flush pending spans
+    Handles OpenTelemetry startup/shutdown to ensure no spans are lost.
     """
     # === STARTUP ===
     logger.info("🚀 Starting Telemetry Middleware...")
@@ -54,7 +50,7 @@ async def lifespan(app: FastAPI):
     # Store tracer in app state for access in routes
     app.state.tracer = tracer
     
-    # Create a test span to verify Jaeger connection
+    # 2. Create Startup Span (Verifies connectivity immediately)
     with tracer.start_as_current_span("startup.test") as span:
         span.set_attribute("test.message", "Telemetry Middleware started successfully")
         span.set_attribute("service.name", SERVICE_NAME)
@@ -73,16 +69,18 @@ async def lifespan(app: FastAPI):
 #FastAPI application
 app = FastAPI(
     title="Telemetry Middleware",
-    description="Webhook receiver with deterministic trace correlation for unified observability",
+    description="Deterministic Trace Correlation Engine for Jira and GitLab unified observability",
     version=SERVICE_VERSION,
     lifespan=lifespan
 )
 
-# This is the standard pattern. It instruments the app and exposes /metrics.
+# === INSTRUMENTATION ===
+# 1. Prometheus Metrics (DORA support)
+# Exposes /metrics endpoint for Prometheus scraping
 Instrumentator().instrument(app).expose(app)
 logger.info("✅ Prometheus /metrics endpoint exposed")
 
-#routers
+# 2. Routers
 app.include_router(health.router, tags=["Health"])
 app.include_router(webhooks.router, prefix="/webhooks", tags=["Webhooks"])
 
@@ -94,42 +92,30 @@ async def root():
         "service": SERVICE_NAME,
         "version": SERVICE_VERSION,
         "status": "running",
-        "docs": "/docs",
+        "docs_url": "/docs",
         "health": "/health",
+        "jaeger_url": "http://localhost:16686", # Helper link for demo
     }
 
 
 @app.get("/test-span")
 async def create_test_span():
     """
-    Create a test span to verify Jaeger integration.
-    
-    Use this endpoint to confirm spans appear in Jaeger UI.
+    Manual trigger to verify Jaeger integration.
+    Generates a generic span without correlation logic.
     """
     tracer = trace.get_tracer(SERVICE_NAME)
     
     with tracer.start_as_current_span("test.manual_span") as span:
-        span.set_attribute("test.endpoint", "/test-span")
         span.set_attribute("test.purpose", "Verify Jaeger integration")
-        span.set_attribute("workflow.demo", True)
-        
-        # Create a child span
-        with tracer.start_as_current_span("test.child_operation") as child:
-            child.set_attribute("test.step", "child operation")
-            child.add_event("Processing test request")
-        
-        span.add_event("Test span completed successfully")
+        span.add_event("Processing test request")
         
         # Get trace info for response
-        context = span.get_span_context()
-        trace_id = format(context.trace_id, '032x')
-        span_id = format(context.span_id, '016x')
+        ctx = span.get_span_context()
+        trace_id = format(ctx.trace_id, '032x')
     
     return {
         "status": "success",
-        "message": "Test span created! Check Jaeger UI.",
         "trace_id": trace_id,
-        "span_id": span_id,
-        "jaeger_url": f"http://localhost:16686/trace/{trace_id}",
+        "jaeger_link": f"http://localhost:16686/trace/{trace_id}",
     }
-

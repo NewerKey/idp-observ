@@ -30,3 +30,36 @@ spec:
   lifecycle: experimental
   owner: user:guest
   system: observability
+
+---
+# 1. Define the System
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: observability
+  title: Observability Stack
+  description: The collection of tools (Middleware, Jaeger, Grafana) for the Thesis.
+spec:
+  owner: user:guest
+  domain: internal-developer-platform
+
+---
+apiVersion: backstage.io/v1alpha1
+kind: Domain
+metadata:
+  name: internal-developer-platform
+  title: IDP Domain
+  description: The domain for developer experience tools.
+spec:
+  owner: user:guest
+
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: guest
+spec:
+  profile:
+    displayName: Yvette Nartey
+    email: yvette.nartey@code.berlin
+  memberOf: []

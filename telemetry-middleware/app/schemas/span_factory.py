@@ -19,7 +19,6 @@ from app.id_generator import current_ids
 
 # Local imports
 from app.schemas.unified_schema import UnifiedEvent
-from app.schemas.correlation_engine import CorrelationEngine
 from app.schemas.mappers import (
     map_jira_event,
     map_gitlab_push_event,
@@ -54,7 +53,6 @@ class SpanFactory:
     
     def __init__(self):
         self.tracer = get_tracer()
-        self.correlation_engine = CorrelationEngine()
     
     def create_span_from_event(self, event: UnifiedEvent) -> Span:
         """Creates an OpenTelemetry span from a UnifiedEvent."""
@@ -193,7 +191,7 @@ class SpanFactory:
             logger.warning(f"Unknown GitLab object_kind: {object_kind}, trying push mapper")
             return map_gitlab_push_event(payload)
     
-    def create_span_from_webhook(self, source: str, payload: dict) -> Tuple[Span, UnifiedEvent]:
+    def create_span_from_webhook(self, source: str, payload: dict) -> Tuple[Optional[Span], Optional[UnifiedEvent]]:
         """Create span from webhook payload."""
         event: Optional[UnifiedEvent] = None
         
@@ -205,7 +203,8 @@ class SpanFactory:
             raise ValueError(f"Unknown source: {source}")
         
         if event is None:
-            raise ValueError(f"Failed to map {source} payload to UnifiedEvent.")
+            logger.info(f"Skipping {source} event: No Jira key or relevant status found.")
+            return None, None
         
         span = self.create_span_from_event(event)
         
