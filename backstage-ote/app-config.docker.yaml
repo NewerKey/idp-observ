@@ -22,6 +22,16 @@ cors:
     cache:
       store: memory
 
+catalog:
+  import:
+    entityFilename: catalog-info.yaml
+    pullRequestBranchName: backstage-integration
+  rules:
+    - allow: [Component, System, API, Resource, Domain, Location]
+  locations:
+    - type: file
+      target: /external-catalogs/telemetry-middleware/catalog-info.yaml
+
 proxy:
   # OVERRIDE: Use Docker names here
   '/grafana/api':
