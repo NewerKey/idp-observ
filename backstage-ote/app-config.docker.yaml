@@ -27,7 +27,7 @@ catalog:
     entityFilename: catalog-info.yaml
     pullRequestBranchName: backstage-integration
   rules:
-    - allow: [Component, System, API, Resource, Domain, Location]
+    - allow: [Component, System, API, Resource, Domain, Location, User, Group]
   locations:
     - type: url
       target: https://gitlab.com/experimental4520136/idp-observ/-/blob/main/telemetry-middleware/catalog-info.yaml
