@@ -1814,24 +1814,24 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage-community/plugin-jaeger-common@npm:^0.11.0":
-  version: 0.11.0
-  resolution: "@backstage-community/plugin-jaeger-common@npm:0.11.0"
-  checksum: 10c0/78fa09ad73beb2a020f25a4db91eaff65e08bb232462eeeefff651945be5225e118257362113879818089c75d59dfcce8efe5e08c40b627ebe722b7bf75d01c8
+"@backstage-community/plugin-jaeger-common@npm:^0.12.0":
+  version: 0.12.0
+  resolution: "@backstage-community/plugin-jaeger-common@npm:0.12.0"
+  checksum: 10c0/8270096c249083f78d8bca8269c40445f4b0bbbc7d6af101fd00065d1674c0a0ab7c84624f90136346cdb37ff64201d428a995d917699d9a5f11020a56e6e4cf
   languageName: node
   linkType: hard
 
-"@backstage-community/plugin-jaeger@npm:^0.11.0":
-  version: 0.11.0
-  resolution: "@backstage-community/plugin-jaeger@npm:0.11.0"
+"@backstage-community/plugin-jaeger@npm:^0.12.0":
+  version: 0.12.0
+  resolution: "@backstage-community/plugin-jaeger@npm:0.12.0"
   dependencies:
-    "@backstage-community/plugin-jaeger-common": "npm:^0.11.0"
-    "@backstage/catalog-model": "npm:^1.7.5"
-    "@backstage/core-components": "npm:^0.18.2"
-    "@backstage/core-plugin-api": "npm:^1.11.1"
+    "@backstage-community/plugin-jaeger-common": "npm:^0.12.0"
+    "@backstage/catalog-model": "npm:^1.7.6"
+    "@backstage/core-components": "npm:^0.18.4"
+    "@backstage/core-plugin-api": "npm:^1.12.1"
     "@backstage/errors": "npm:^1.2.7"
-    "@backstage/plugin-catalog-react": "npm:^1.21.2"
-    "@backstage/theme": "npm:^0.7.0"
+    "@backstage/plugin-catalog-react": "npm:^1.21.4"
+    "@backstage/theme": "npm:^0.7.1"
     "@material-ui/core": "npm:^4.12.2"
     "@material-ui/icons": "npm:^4.9.1"
     "@material-ui/lab": "npm:4.0.0-alpha.61"
@@ -1839,7 +1839,7 @@ __metadata:
     react-use: "npm:^17.2.4"
   peerDependencies:
     react: ^16.13.1 || ^17.0.0 || ^18.0.0
-  checksum: 10c0/81397a20721258d4a8f7e9be344651df35c1eec244639c39474fa6bdaf60f026d0bcb2f3dfa2133ec5a74410e8c68572cfb026e0396c7144d13d5535f2977353
+  checksum: 10c0/3a939fd7dc20becbbe8de967856b7353d07d10a5480c64b5985d44ce3536dba24108a75ab4ebf1795aa47cb0902ffcdae8851076f20e55dd1917ce7a5bf025ab
   languageName: node
   linkType: hard
 
@@ -14799,7 +14799,7 @@ __metadata:
   resolution: "app@workspace:packages/app"
   dependencies:
     "@backstage-community/plugin-grafana": "npm:^0.13.0"
-    "@backstage-community/plugin-jaeger": "npm:^0.11.0"
+    "@backstage-community/plugin-jaeger": "npm:^0.12.0"
     "@backstage/app-defaults": "npm:^1.7.1"
     "@backstage/catalog-model": "npm:^1.7.5"
     "@backstage/cli": "npm:^0.34.4"

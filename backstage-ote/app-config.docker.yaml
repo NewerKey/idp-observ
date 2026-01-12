@@ -22,6 +22,25 @@ cors:
     cache:
       store: memory
 
-techdocs: 
+proxy:
+  # OVERRIDE: Use Docker names here
+  '/grafana/api':
+    target: http://grafana:3000/api # Internal container name & port
+    headers:
+      Authorization: Bearer ${GRAFANA_TOKEN}
+      X-Forwarded-Host: localhost:3100 # Spoof the external URL for Grafana security checks
+
+  '/jaeger/api':
+    target: http://jaeger:16686/api
+
+grafana:
+  domain: http://localhost:3100
+
+jaeger:
+  # The User's browser still needs to reach localhost to open the full UI
+  host: localhost
+  port: 16686
+
+techdocs:
   generator:
     runIn: local

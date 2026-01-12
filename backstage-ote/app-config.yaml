@@ -37,24 +37,27 @@ integrations:
     - host: gitlab.com
       token: ${GITLAB_TOKEN}
 
-# iframe use
-grafana:
-  # This is the public URL the browser will use for the iframe
-  domain: http://localhost:3100
-
 proxy:
   # Route for Grafana
   '/grafana/api':
-    target: 'http://grafana:3100/api'
+    target: 'http://localhost:3100/api'
     changeOrigin: true
     headers:
-      # Basic auth if configured
-      # Authorization: ${GRAFANA_AUTH_TOKEN}
+      Authorization: Bearer ${GRAFANA_TOKEN}
 
   # Route for Jaeger
   '/jaeger/api':
-    target: 'http://jaeger:16686/api' # Docker Compose service name
+    target: 'http://localhost:16686/api'
     changeOrigin: true
+
+# iframe use
+grafana:
+  # This is the public URL the browser will use
+  domain: http://localhost:3100
+
+jaeger:
+  host: localhost
+  port: 16686
 
 techdocs:
   builder: 'local' # Alternatives - 'external'

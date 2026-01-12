@@ -29,10 +29,6 @@ class EventType(str, Enum):
     BRANCH_CREATED = "branch.created"
     COMMIT_PUSHED = "commit.pushed"
     
-    # Merge Request Events
-    MR_OPENED = "mr.opened"
-    MR_MERGED = "mr.merged"
-    
     # CI/CD Events
     PIPELINE_STARTED = "pipeline.started"
     PIPELINE_COMPLETED = "pipeline.completed"

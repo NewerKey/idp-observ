@@ -63,7 +63,10 @@ import {
   isJaegerAvailable,
 } from '@backstage-community/plugin-jaeger';
 
-import { EntityGrafanaDashboardsCard } from '@backstage-community/plugin-grafana';
+import {
+  EntityGrafanaDashboardsCard,
+  EntityGrafanaAlertsCard,
+} from '@backstage-community/plugin-grafana';
 
 const techdocsContent = (
   <EntityTechdocsContent>
@@ -148,9 +151,8 @@ const overviewContent = (
       <EntityHasSubcomponentsCard variant="gridItem" />
     </Grid>
 
-    {/* Grafana */}
-    <Grid item md={6}>
-      <EntityGrafanaDashboardsCard />
+    <Grid item md={6} xs={12}>
+      <EntityGrafanaAlertsCard />
     </Grid>
   </Grid>
 );
@@ -163,15 +165,6 @@ const serviceEntityPage = (
 
     <EntityLayout.Route path="/ci-cd" title="CI/CD">
       {cicdContent}
-    </EntityLayout.Route>
-
-    {/* Jaeger Traces Tab */}
-    <EntityLayout.Route path="/traces" title="Traces" if={isJaegerAvailable}>
-      <Grid container spacing={3}>
-        <Grid item xs={12}>
-          <JaegerCard />
-        </Grid>
-      </Grid>
     </EntityLayout.Route>
 
     <EntityLayout.Route
@@ -206,6 +199,14 @@ const serviceEntityPage = (
 
     <EntityLayout.Route path="/docs" title="Docs">
       {techdocsContent}
+    </EntityLayout.Route>
+
+    <EntityLayout.Route path="/traces" title="Traces" if={isJaegerAvailable}>
+      <JaegerCard />
+    </EntityLayout.Route>
+
+    <EntityLayout.Route path="/grafana" title="Dashboards">
+      <EntityGrafanaDashboardsCard />
     </EntityLayout.Route>
   </EntityLayout>
 );

@@ -160,60 +160,6 @@ def map_gitlab_push_event(payload: dict) -> Optional[UnifiedEvent]:
         logger.error(f"❌ Error mapping GitLab push event: {e}", exc_info=True)
         return None
 
-
-def map_gitlab_mr_event(payload: dict) -> Optional[UnifiedEvent]:
-    """Map GitLab merge request webhook to a UnifiedEvent."""
-    logger.info("🔄 Mapping GitLab MR event")
-    
-    # Extract Jira key using correlation engine
-    jira_key = extract_jira_key(payload, "gitlab")
-    
-    if not jira_key:
-        obj_attrs = payload.get("object_attributes", {})
-        source_branch = obj_attrs.get("source_branch", "")
-        logger.warning(f"No Jira key found in GitLab MR (branch: {source_branch})")
-        return None
-    
-    logger.info(f"✅ Extracted Jira key: {jira_key}")
-
-    obj_attrs = payload.get("object_attributes", {})
-    action = obj_attrs.get("action")
-
-    # Explicitly handle only the actions we care about
-    if action == "open":
-        event_type = EventType.MR_OPENED
-    elif action == "merge":
-        event_type = EventType.MR_MERGED
-    else:
-        # Ignore other actions like 'close', 'reopen', 'update', 'approved'
-        logger.debug(f"Ignoring MR action: {action}")
-        return None
-
-    # Generate deterministic IDs
-    trace_id = generate_trace_id(jira_key)
-    span_id = generate_span_id()
-
-    timestamp = _parse_iso_timestamp(obj_attrs.get("updated_at"))
-
-    event = UnifiedEvent(
-        trace_id=trace_id,
-        span_id=span_id,
-        event_type=event_type,
-        source=EventSource.GITLAB,
-        jira_key=jira_key,
-        timestamp=timestamp,
-        project=payload.get("project", {}).get("path_with_namespace", ""),
-        user=payload.get("user", {}).get("name", ""),
-        ref=obj_attrs.get("source_branch"),
-        commit_sha=obj_attrs.get("merge_commit_sha"),
-        status=obj_attrs.get("state"),  # 'opened', 'merged'
-        raw_payload=payload,
-    )
-    
-    logger.info(f"✅ Mapped GitLab MR event: {event_type.value} | Jira: {jira_key}")
-    return event
-
-
 def map_gitlab_pipeline_event(payload: dict) -> Optional[UnifiedEvent]:
     """
     Map GitLab Pipeline webhook to UnifiedEvent.

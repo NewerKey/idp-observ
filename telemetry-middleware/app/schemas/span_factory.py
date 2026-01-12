@@ -12,9 +12,10 @@ from typing import Tuple, Optional, Any, Dict
 # OpenTelemetry imports
 from opentelemetry import trace, context
 from opentelemetry.trace import (
-    Span, Status, StatusCode, SpanKind,
-    SpanContext, TraceFlags, TraceState
+    Span, Status, StatusCode, SpanKind
 )
+
+from app.id_generator import current_ids
 
 # Local imports
 from app.schemas.unified_schema import UnifiedEvent
@@ -22,7 +23,6 @@ from app.schemas.correlation_engine import CorrelationEngine
 from app.schemas.mappers import (
     map_jira_event,
     map_gitlab_push_event,
-    map_gitlab_mr_event,
     map_gitlab_pipeline_event,
     map_gitlab_deployment_event,
 )
@@ -64,48 +64,50 @@ class SpanFactory:
         
         # === EXPERIMENTAL CONTROL LOGIC (Thesis Requirement) ===
         # Toggle between Control Group (Standard) and Experimental Group (Deterministic)
-        strategy = os.getenv("CORRELATION_STRATEGY", "deterministic")
+        #1. Determine IDs based on Strategy
+        strategy = os.getenv("CORRELATION_STRATEGY", "deterministic").lower()
         
         if strategy == "standard":
             # CONTROL GROUP: Simulate broken/standard behavior
             # Generate random IDs just like a standard tracing agent would
-            trace_id = int(uuid.uuid4().hex, 16)
-            span_id = int(uuid.uuid4().hex[:16], 16)
-            logger.info(f"Using STANDARD (Random) correlation for {event.jira_key}")
+            trace_id_int = None
+            span_id_int = None
         else:
             # EXPERIMENTAL GROUP: Use Deterministic Correlation
-            # IDs are derived from the business key (Jira ID)
-            trace_id = int(event.trace_id, 16)
-            span_id = int(event.span_id, 16)
-            logger.info(f"Using DETERMINISTIC correlation for {event.jira_key}")
+            # Use the IDs from the event
+            if event.trace_id and event.span_id:
+                trace_id_int = int(event.trace_id, 16)
+                span_id_int = int(event.span_id, 16)
+                # Fallback if mapping failed
+            else:
+                trace_id_int = None
+                span_id_int = None
 
-        # Create SpanContext with the selected IDs
-        span_context = SpanContext(
-            trace_id=trace_id,
-            span_id=span_id,
-            is_remote=False,
-            trace_flags=TraceFlags(0x01),  # 0x01 = sampled
-            trace_state=TraceState()
-        )
-
-        # Set the context explicitly without creating a parent-child relationship
-        ctx = trace.set_span_in_context(
-            trace.NonRecordingSpan(span_context),
-            context.get_current()
-        )
+        # 2. Set the IDs in the ContextVar
+        # The DeterministicIdGenerator will pick these up immediately
+        token = None
+        if trace_id_int and span_id_int:
+            token = current_ids.set((trace_id_int, span_id_int))
         
-        # Start the span
-        span = self.tracer.start_span(
-            name=span_name,
-            context=ctx,
-            kind=SpanKind.SERVER,
-            start_time=int(event.timestamp.timestamp() * 1e9) if event.timestamp else None,
-        )
-        
-        # Apply Attributes using the new Standard-First strategy
-        self._apply_semantic_conventions(span, event)
-        
-        return span
+        try:
+            # 3. Start the Span
+            # We NO LONGER pass a 'context' with a fake parent.
+            # The generator will use the IDs we just set.
+            span = self.tracer.start_span(
+                name=span_name,
+                kind=SpanKind.SERVER,
+                start_time=int(event.timestamp.timestamp() * 1e9) if event.timestamp else None,
+            )
+            
+            # 4. Apply Attributes
+            self._apply_semantic_conventions(span, event)
+            
+            return span
+            
+        finally:
+            # 5. Cleanup: Reset the context var so we don't leak IDs to other requests
+            if token:
+                current_ids.reset(token)
     
     def _apply_semantic_conventions(self, span: Span, event: UnifiedEvent) -> None:
         """
@@ -142,7 +144,7 @@ class SpanFactory:
         # This ensures red/green visualization in backends
         if event.status:
             normalized_status = event.status.lower()
-            if normalized_status in ["success", "merged", "done", "passed"]:
+            if normalized_status in ["success", "done", "passed"]:
                 span.set_attribute("cicd.pipeline.result", "success")
                 span.set_status(Status(StatusCode.OK))
             elif normalized_status in ["failed", "canceled", "error"]:
@@ -183,8 +185,6 @@ class SpanFactory:
         object_kind = payload.get("object_kind", "")
         if object_kind == "push":
             return map_gitlab_push_event(payload)
-        elif object_kind == "merge_request":
-            return map_gitlab_mr_event(payload)
         elif object_kind == "pipeline":
             return map_gitlab_pipeline_event(payload)
         elif object_kind == "deployment":

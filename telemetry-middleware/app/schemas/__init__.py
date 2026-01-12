@@ -26,7 +26,6 @@ from .unified_schema import (
 from .mappers import (
     map_jira_event,
     map_gitlab_push_event,
-    map_gitlab_mr_event,
     map_gitlab_pipeline_event,
     map_gitlab_deployment_event,
 )
@@ -44,7 +43,6 @@ __all__ = [
     # Mappers
     "map_jira_event",
     "map_gitlab_push_event",
-    "map_gitlab_mr_event",
     "map_gitlab_pipeline_event",
     "map_gitlab_deployment_event",
 ]

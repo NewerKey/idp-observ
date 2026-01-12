@@ -6,6 +6,7 @@ webhook event, enabling unified observability across the delivery workflow.
 
 TE-38: Enhanced with proper error handling and input validation.
 TE-54: Added Prometheus metrics for DORA tracking
+TE-Fix: Added Context detachment to prevent 'Ghost Parents' from Ngrok headers.
 """
 
 import json
@@ -14,9 +15,13 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional, Tuple
 
+
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import JSONResponse
 from prometheus_client import Counter, Histogram
+
+# --- Fix: Import context to sever links to Ngrok Headers
+from opentelemetry import trace, context
 
 from app.schemas.span_factory import get_span_factory, add_span_event
 from app.schemas.unified_schema import UnifiedEvent, EventType
@@ -31,7 +36,6 @@ PAYLOAD_DIR.mkdir(exist_ok=True)
 
 
 # This counter will track the number of deployments, our first DORA metric.
-# The labels allow us to slice the data by service and result status.
 DEPLOYMENTS_COUNTER = Counter(
     "dora_deployments_total",
     "Total number of deployments",
@@ -40,7 +44,6 @@ DEPLOYMENTS_COUNTER = Counter(
 
 
 # Histogram for Lead Time (Prometheus)
-# Buckets are in seconds (e.g., 5m, 15m, 1hr, 4hr, 1day, 3days, 1week)
 LEAD_TIME_BUCKETS = [300, 900, 3600, 14400, 86400, 259200, 604800]
 LEAD_TIME_HISTOGRAM = Histogram(
     "dora_lead_time_for_change_seconds",
@@ -118,7 +121,6 @@ def validate_gitlab_payload(payload: dict) -> Tuple[bool, Optional[str]]:
 async def receive_jira_webhook(request: Request):
     """
     Receive Jira webhook events.
-    TE-55: Now uses structured span events for logging.
     """
     try:
         payload = await request.json()
@@ -128,6 +130,12 @@ async def receive_jira_webhook(request: Request):
 
     factory = get_span_factory()
     span = None
+
+    # --- Ghost Parent Fix: Detach Context ---
+    # We attach an empty Context so the factory creates a ROOT span,
+    # ignoring any headers sent by Ngrok or Jira.
+
+    token = context.attach(context.Context())
     
     try:
         # --- Step 1: Create the span ---
@@ -162,12 +170,13 @@ async def receive_jira_webhook(request: Request):
             status_code=500,
             detail="Internal error processing webhook. Check server logs."
         )
+    finally:
+        context.detach(token)
 
 @router.post("/gitlab")
 async def receive_gitlab_webhook(request: Request):
     """
     Receive GitLab webhook events.
-    TE-55: Now uses structured span events for logging.
     """
     try:
         payload = await request.json()
@@ -178,6 +187,8 @@ async def receive_gitlab_webhook(request: Request):
     factory = get_span_factory()
     state_manager = get_state_manager()
     span = None
+
+    token = context.attach(context.Context())
     
     try:
         # --- Step 1: Create the span (this now adds correlation events) ---
@@ -257,16 +268,14 @@ async def receive_gitlab_webhook(request: Request):
             status_code=500,
             detail="Internal error processing webhook. Check server logs."
         )
+    finally:
+        context.detach(token)
     
-
+"""
 @router.post("/debug")
 async def debug_webhook(request: Request):
-    """
-    Debug endpoint - echoes the payload without processing.
-    
-    Use this to inspect webhook payloads before implementing handlers.
-    Always returns 200 to avoid webhook retry loops.
-    """
+    #Debug endpoint - echoes the payload without processing.
+
     try:
         payload = await request.json()
     except Exception as e:
@@ -289,6 +298,8 @@ async def debug_webhook(request: Request):
             "payload": payload,
         }
     )
+
+"""
 
 
 @router.get("/payloads")
@@ -328,19 +339,12 @@ async def get_payload(filename: str):
 async def test_correlation(jira_key: str):
     """
     Test endpoint to verify deterministic correlation.
-    
-    Creates a test span with the given Jira key to verify
-    the TraceID generation is working correctly.
-    
-    Example: GET /webhooks/test-correlation/TE-14
     """
     # Validate jira_key format (basic check)
     if not jira_key or len(jira_key) > 50:
         raise HTTPException(status_code=400, detail="Invalid Jira key format")
     
-    from app.schemas.correlation_engine import CorrelationEngine
-    from opentelemetry import trace
-    
+    from app.schemas.correlation_engine import CorrelationEngine    
     try:
         engine = CorrelationEngine()
         trace_id = engine.generate_trace_id(jira_key)
@@ -350,7 +354,12 @@ async def test_correlation(jira_key: str):
         factory = get_span_factory()
         tracer = trace.get_tracer("telemetry-middleware")
         
-        with tracer.start_as_current_span(f"test.correlation.{jira_key}") as span:
+        # --- Ghost Parent Fix ---
+        # Explicitly pass empty context here since we are calling start_as_current_span directly
+        with tracer.start_as_current_span(
+            f"test.correlation.{jira_key}", 
+            context=context.Context()
+        ) as span:
             span.set_attribute("jira.key", jira_key)
             span.set_attribute("test.trace_id", trace_id)
             span.set_attribute("test.purpose", "Verify deterministic correlation")
