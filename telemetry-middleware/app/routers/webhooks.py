@@ -78,7 +78,7 @@ def process_gitlab_event(payload: dict):
                 if commit_time:
                     lead_time = (event.timestamp - commit_time).total_seconds()
                     if lead_time >= 0:
-                        LEAD_TIME_HISTOGRAM.labels(service_name=service).observe(lead_time)
+                        LEAD_TIME_HISTOGRAM.labels(service_name=service, jira_key=event.jira_key).observe(lead_time)
 
         factory.end_span_success(span)
         logger.info(f"Processed GitLab Event: {event.event_type}")
