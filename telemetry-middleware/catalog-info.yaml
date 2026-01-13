@@ -28,30 +28,24 @@ metadata:
 spec:
   type: service
   lifecycle: experimental
-  owner: user:yvette-nartey
+  owner: group:newerkey_team
   system: observability
 
 ---
-# 1. Define the System
 apiVersion: backstage.io/v1alpha1
-kind: System
+kind: Group
 metadata:
-  name: observability
-  title: Observability Stack
-  description: The collection of tools (Middleware, Jaeger, Grafana) for the Thesis.
+  name: newerkey_team
+  description: One person team responsible for the software implementation
 spec:
-  owner: user:yvette-nartey
-  domain: internal-developer-platform
-
----
-apiVersion: backstage.io/v1alpha1
-kind: Domain
-metadata:
-  name: internal-developer-platform
-  title: IDP Domain
-  description: The domain for developer experience tools.
-spec:
-  owner: user:yvette-nartey
+  type: team
+  profile:
+    displayName: Infrastructure Team
+    email: infra@newerkey.com
+    picture: https://ui-avatars.com/api/?name=Infrastructure+Team&background=0D8ABC&color=fff
+  children: []
+  members:
+    - yvette-nartey
 
 ---
 apiVersion: backstage.io/v1alpha1
@@ -62,5 +56,27 @@ spec:
   profile:
     displayName: Yvette Nartey
     email: yvette.nartey@code.berlin
-    picture: https://api.dicebear.com/9.x/lorelei/svg?flip=true
-  memberOf: []
+    picture: https://api.dicebear.com/9.x/lorelei/svg
+  memberOf:
+    - newerkey_team
+---
+# 1. Define the System
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: observability
+  title: Observability Stack
+  description: The collection of tools (Middleware, Jaeger, Grafana) for the Thesis.
+spec:
+  owner: group:newerkey_team
+  domain: internal-developer-platform
+
+---
+apiVersion: backstage.io/v1alpha1
+kind: Domain
+metadata:
+  name: internal-developer-platform
+  title: IDP Domain
+  description: The domain for developer experience tools.
+spec:
+  owner: group:newerkey_team

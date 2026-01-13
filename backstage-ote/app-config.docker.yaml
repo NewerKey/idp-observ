@@ -7,6 +7,16 @@ backend:
     port: 7007
     host: 0.0.0.0
 
+  csp:
+    connect-src: ["'self'", 'http:', 'https:']
+    frame-src: ["'self'", 'http://localhost:3100', 'http://localhost:16686']
+    upgrade-insecure-requests: false
+
+  cors:
+    origin: http://localhost:7007
+    methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
+    credentials: true
+
   database:
     client: pg
     connection:
@@ -15,11 +25,6 @@ backend:
       user: ${POSTGRES_USER}
       password: ${POSTGRES_PASSWORD}
     # Optional: Ensure SSL is handled if needed, usually fine for local docker
-
-  cors:
-    origin: http://localhost:7007
-    methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
-    credentials: true
 
 # Root level keys
 catalog:
@@ -39,6 +44,8 @@ proxy:
     target: http://grafana:3000/api
     headers:
       Authorization: Bearer ${GRAFANA_TOKEN}
+      X-Forwarded-Host: localhost:3100
+      Origin: http://localhost:3100
 
   '/jaeger/api':
     target: http://jaeger:16686/api
