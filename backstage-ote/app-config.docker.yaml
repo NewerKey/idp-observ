@@ -41,14 +41,15 @@ catalog:
 
 proxy:
   '/grafana/api':
-    target: http://grafana:3000/api
+    target: 'http://grafana:3000'
+    changeOrigin: true
     headers:
       Authorization: Bearer ${GRAFANA_TOKEN}
       X-Forwarded-Host: localhost:3100
       Origin: http://localhost:3100
 
   '/jaeger/api':
-    target: http://jaeger:16686/api
+    target: 'http://jaeger:16686'
     changeOrigin: true
 
 grafana:
