@@ -53,7 +53,7 @@ def process_gitlab_event(payload: dict):
         span, event = factory.create_span_from_webhook("gitlab", payload)
 
         if span is None or event is None:
-            logger.info("Skipped processing (No Jira Key or irrelevant event).")
+            logger.info("⚠️ GitLab event ignored: No associated Jira key found in branch/commit.")
             return # Stop the background task here
         
         # Save payload
@@ -81,7 +81,7 @@ def process_gitlab_event(payload: dict):
                         LEAD_TIME_HISTOGRAM.labels(service_name=service, jira_key=event.jira_key).observe(lead_time)
 
         factory.end_span_success(span)
-        logger.info(f"Processed GitLab Event: {event.event_type}")
+        logger.info(f"Processed GitLab Event for {event.jira_key}")
 
     except Exception as e:
         logger.error(f"Background processing failed for GitLab: {e}", exc_info=True)

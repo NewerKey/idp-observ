@@ -53,57 +53,43 @@ class SpanFactory:
     
     def __init__(self):
         self.tracer = get_tracer()
+
+        # Log the strategy once at startup to verify the ENV is being read
+        self.strategy = os.getenv("CORRELATION_STRATEGY", "deterministic").lower()
+        logger.info(f"🛠️ SpanFactory initialized with Strategy: {self.strategy}")
     
     def create_span_from_event(self, event: UnifiedEvent) -> Span:
-        """Creates an OpenTelemetry span from a UnifiedEvent."""
-        
-        # 1. Naming Strategy: Use the Event Type (e.g., "gitlab.pipeline.completed")
         span_name = f"{event.source.value}.{event.event_type.value}"
         
-        # === EXPERIMENTAL CONTROL LOGIC (Thesis Requirement) ===
-        # Toggle between Control Group (Standard) and Experimental Group (Deterministic)
-        #1. Determine IDs based on Strategy
-        strategy = os.getenv("CORRELATION_STRATEGY", "deterministic").lower()
+        trace_id_int = None
+        span_id_int = None
+
+        # Ensure strategy is checked correctly every time
+        active_strategy = os.getenv("CORRELATION_STRATEGY", "deterministic").lower()
         
-        if strategy == "standard":
-            # CONTROL GROUP: Simulate broken/standard behavior
-            # Generate random IDs just like a standard tracing agent would
+        if active_strategy == "deterministic" and event.trace_id and event.span_id:
+            # EXPERIMENTAL GROUP: Use Deterministic Correlation
+            trace_id_int = int(event.trace_id, 16)
+            span_id_int = int(event.span_id, 16)
+        else:
+            # CONTROL GROUP: Standard random behavior
+            # We explicitly pass None so DeterministicIdGenerator falls back to random
             trace_id_int = None
             span_id_int = None
-        else:
-            # EXPERIMENTAL GROUP: Use Deterministic Correlation
-            # Use the IDs from the event
-            if event.trace_id and event.span_id:
-                trace_id_int = int(event.trace_id, 16)
-                span_id_int = int(event.span_id, 16)
-                # Fallback if mapping failed
-            else:
-                trace_id_int = None
-                span_id_int = None
 
-        # 2. Set the IDs in the ContextVar
-        # The DeterministicIdGenerator will pick these up immediately
         token = None
         if trace_id_int and span_id_int:
             token = current_ids.set((trace_id_int, span_id_int))
         
         try:
-            # 3. Start the Span
-            # We NO LONGER pass a 'context' with a fake parent.
-            # The generator will use the IDs we just set.
             span = self.tracer.start_span(
                 name=span_name,
                 kind=SpanKind.SERVER,
                 start_time=int(event.timestamp.timestamp() * 1e9) if event.timestamp else None,
             )
-            
-            # 4. Apply Attributes
             self._apply_semantic_conventions(span, event)
-            
             return span
-            
         finally:
-            # 5. Cleanup: Reset the context var so we don't leak IDs to other requests
             if token:
                 current_ids.reset(token)
     
@@ -202,19 +188,18 @@ class SpanFactory:
         else:
             raise ValueError(f"Unknown source: {source}")
         
-        if event is None:
-            logger.info(f"Skipping {source} event: No Jira key or relevant status found.")
+        if event is None or not event.jira_key:
+            logger.info(f"🚫 Dropping {source} event: No Jira key found. Processing halted.")
             return None, None
         
         span = self.create_span_from_event(event)
         
         # Add high-level events for debugging trace flow
         add_span_event(span, "event.mapped", {"event.type": event.event_type.value})
-        
-        if event.jira_key:
-            add_span_event(span, "correlation.success", {"jira.key": event.jira_key, "trace.id": event.trace_id})
-        else:
-            add_span_event(span, "correlation.failed", {"reason": "Jira key not found in payload", "trace.id": event.trace_id})
+        add_span_event(span, "correlation.success", {
+            "jira.key": event.jira_key, 
+            "strategy": os.getenv("CORRELATION_STRATEGY", "unknown")
+        })  
             
         return span, event
 
