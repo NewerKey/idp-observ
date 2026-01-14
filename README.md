@@ -13,3 +13,38 @@ This project implements a Unified Signal Architecture for modern DevOps toolchai
 - Observability Trifecta: Integrated Tracing, Metrics SDK.
 
 - IDP Integration: Built-in support for Backstage with embedded Grafana and Jaeger views.
+
+## 🏗 System Architecture
+
+The environment runs as a "Local Production" stack using Docker Compose.
+
+- Jira/GitLab: Send asynchronous webhooks to the middleware via Ngrok.
+- Telemetry Middleware: Correlates events and generates OTel signals.
+
+- Observability Stack: Prometheus (Metrics) and Jaeger (Traces/Logs) store the data snd Grafana for visualizing Metrics.
+
+- Developer Portal: Backstage aggregates these signals into a "Single Pane of Glass".
+
+## Prerequisites
+
+- Docker
+- Python 3.10+ (for local development).
+- Ngrok (required for receiving real webhooks from Jira/GitLab Cloud). You can use other cloud options like Gitpod to get secure links
+
+## ⚡️ Quick Start
+
+**1. Clone the repository-SSH**
+
+You can do so via HTTPs as well
+
+```
+git clone git@gitlab.com:experimental4520136/idp-observ.git
+cd idp-observ
+cp .env.example .env
+```
+
+**2. Set Environment Variables**
+
+**3.Start the application**
+
+`docker-compose -f docker-compose.full.yaml up -d`
