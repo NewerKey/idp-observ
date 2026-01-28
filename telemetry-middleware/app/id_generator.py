@@ -27,8 +27,10 @@ class DeterministicIdGenerator(IdGenerator):
 
     def generate_trace_id(self) -> int:
         """Get the specific Trace ID if set, otherwise random."""
+        import os
+        strategy = os.getenv("CORRELATION_STRATEGY", "standard").lower()
         ids = current_ids.get()
-        if ids:
+        if ids and strategy == "deterministic":
             return ids[0]
         return random.getrandbits(128)
     

@@ -5,18 +5,49 @@ Provides reusable test data and setup for all tests.
 import pytest
 import os
 import sys
+import importlib
 from datetime import datetime, timezone
 from pathlib import Path
+
+# NEW IMPORTS: Required for resetting the singleton
+from opentelemetry import trace
+from app.telemetry import setup_telemetry, shutdown_telemetry
 
 # Ensure app module is importable
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-# Set test environment variables
-os.environ["CORRELATION_STRATEGY"] = "deterministic"
-os.environ["OTEL_SERVICE_NAME"] = "test-middleware"
+# ============================================================================
+# Telemetry Strategy Control (CRITICAL FIX)
+# ============================================================================
+
+def reset_otel_singleton():
+    """
+    Forces OpenTelemetry to forget its current global provider.
+    Without this, switching strategies or restarting tests results in 
+    invalid (0000...) Trace IDs.
+    """
+    importlib.reload(trace)
+
+@pytest.fixture
+def strategy_deterministic():
+    """Fixture to force Deterministic correlation logic for a specific test."""
+    reset_otel_singleton()
+    os.environ["CORRELATION_STRATEGY"] = "deterministic"
+    setup_telemetry(service_name="test-middleware-deterministic")
+    yield
+    shutdown_telemetry()
+
+@pytest.fixture
+def strategy_standard():
+    """Fixture to force Standard (Random) correlation logic for a specific test."""
+    reset_otel_singleton()
+    os.environ["CORRELATION_STRATEGY"] = "standard"
+    setup_telemetry(service_name="test-middleware-standard")
+    yield
+    shutdown_telemetry()
 
 # ============================================================================
-# Jira Fixtures
+# Jira Fixtures (Kept exactly as provided)
 # ============================================================================
 
 @pytest.fixture
@@ -67,7 +98,7 @@ def sample_jira_transition_payload():
     }
 
 # ============================================================================
-# GitLab Fixtures
+# GitLab Fixtures (Kept exactly as provided)
 # ============================================================================
 
 @pytest.fixture
@@ -140,16 +171,25 @@ def sample_gitlab_deployment_payload():
 @pytest.fixture(autouse=True)
 def reset_state_between_tests():
     """
-    Automatically reset state manager between tests.
-    This ensures test isolation.
+    Automatically reset both app state AND telemetry between tests.
+    Ensures complete isolation.
     """
     from app.services.state_manager import get_state_manager
     
-    # Setup: reset state before test
+    # 1. Reset DORA Metrics
     state_mgr = get_state_manager()
     state_mgr.reset()
+
+    # 2. Reset OpenTelemetry (Default to Deterministic if no specific fixture used)
+    # This prevents the "Invalid ID" (0000...) error in general tests
+    if "CORRELATION_STRATEGY" not in os.environ:
+        os.environ["CORRELATION_STRATEGY"] = "deterministic"
     
-    yield  # Test runs here
+    reset_otel_singleton()
+    setup_telemetry(service_name="test-middleware-default")
     
-    # Teardown: reset state after test
+    yield
+    
+    # Teardown
+    shutdown_telemetry()
     state_mgr.reset()

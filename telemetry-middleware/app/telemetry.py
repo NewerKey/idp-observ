@@ -11,7 +11,7 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.sdk.resources import Resource, SERVICE_NAME, SERVICE_VERSION
 from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
-from opentelemetry.sdk.trace.id_generator import RandomIdGenerator
+from app.id_generator import DeterministicIdGenerator
 
 # Import your custom generator, fallback to standard if missing
 try:
@@ -21,7 +21,6 @@ try:
 except ImportError:
     logger = logging.getLogger(__name__)
     logger.warning("⚠️ DeterministicIdGenerator not found, using RandomIdGenerator")
-    DeterministicIdGenerator = RandomIdGenerator
 logger = logging.getLogger(__name__)
 
 # Default configuration
@@ -71,6 +70,11 @@ def setup_telemetry(
     logger.info("✅ OpenTelemetry initialized successfully")
     return trace.get_tracer(service_name, service_version)
 
+def reset_telemetry():
+    "Forces the global tracer provider to reset for testing."
+    import importlib
+    importlib.reload(trace)
+    logger.info("🔄 OpenTelemetry global tracer provider reset")
 
 def shutdown_telemetry():
     """Gracefully shutdown the tracer provider."""
