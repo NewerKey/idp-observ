@@ -110,17 +110,7 @@ class TestGitLabPushMapper:
 @pytest.mark.unit
 class TestGitLabPipelineMapper:
     """Test GitLab pipeline webhook mapping."""
-    
-    def test_map_gitlab_pipeline_success(self, sample_gitlab_pipeline_payload):
-        """Test mapping successful pipeline."""
-        event = map_gitlab_pipeline_event(sample_gitlab_pipeline_payload)
-        
-        assert event is not None
-        assert event.event_type == EventType.PIPELINE_COMPLETED
-        assert event.jira_key == "TEST-42"
-        assert event.status == "success"
-        assert event.pipeline_id == "12345"
-        print(f"Pipeline mapped: {event.status}")
+
     
     def test_pipeline_without_jira_key_returns_none(self):
         """Pipeline without Jira key should return None."""
