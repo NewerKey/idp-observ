@@ -92,7 +92,7 @@ Instrumentator().instrument(app).expose(app)
 logger.info("✅ Prometheus /metrics endpoint exposed")
 
 # 2. Routers
-app.include_router(health.router)
+app.include_router(health.router, tags=["Health"])
 app.include_router(webhooks.router, prefix="/webhooks")
 
 
