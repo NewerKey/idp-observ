@@ -38,7 +38,6 @@ class TestDeterministicTraceID:
         This ensures case-insensitivity doesn't break correlation.
         """
         trace_id = generate_trace_id("TEST-42")
-        # MD5("test-42") = 0a2d9a70090c427845f3c16b651b14c3
         expected = "0a2d9a70090c427845f3c16b651b14c3"
         
         assert trace_id == expected, f"Hash algorithm changed! Got {trace_id}"
@@ -51,7 +50,6 @@ class TestDeterministicTraceID:
         trace_id_upper = generate_trace_id("TEST-42")
         trace_id_lower = generate_trace_id("test-42")
         
-        # FIXED: We WANT them to be equal for better correlation
         assert trace_id_upper == trace_id_lower, "System should handle case variations gracefully"
 
 
@@ -87,13 +85,11 @@ class TestJiraKeyExtraction:
         payload = {"commits": [{"message": "[TEST-42] Fix critical bug"}]}
         assert extract_jira_key(payload, "gitlab") == "TEST-42"
     
-    # FIXED: Added logic to handle mixed case inputs if your extractor supports it
     def test_extract_mixed_case(self):
         payload = {"ref": "refs/heads/test-42-feature"}
-        # Depending on strictness, this might be valid or invalid.
+        key = extract_jira_key(payload, "gitlab")
         # Assuming we allow it now:
-        assert extract_jira_key(payload, "gitlab") == "test-42"
-
+        assert key == "TEST-42", f"Expected uppercase normalization, got {key}"
 
 # Regex Pattern Validation Tests
 
