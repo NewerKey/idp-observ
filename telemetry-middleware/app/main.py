@@ -65,10 +65,21 @@ async def lifespan(app: FastAPI):
     shutdown_telemetry()
     logger.info("👋 Goodbye!")
 
+tags_metadata = [
+    {
+        "name": "Health",
+        "description": "Health check endpoints to monitor service status."
+    },
+    {
+        "name": "Webhooks",
+        "description": "Endpoints to receive webhook events from Jira and GitLab." 
+    }
+]
 
 #FastAPI application
 app = FastAPI(
     title="Telemetry Middleware",
+    openapi_tags=tags_metadata,
     description="Deterministic Trace Correlation Engine for Jira and GitLab unified observability",
     version=SERVICE_VERSION,
     lifespan=lifespan
@@ -81,8 +92,8 @@ Instrumentator().instrument(app).expose(app)
 logger.info("✅ Prometheus /metrics endpoint exposed")
 
 # 2. Routers
-app.include_router(health.router, tags=["Health"])
-app.include_router(webhooks.router, prefix="/webhooks", tags=["Webhooks"])
+app.include_router(health.router)
+app.include_router(webhooks.router, prefix="/webhooks")
 
 
 @app.get("/")

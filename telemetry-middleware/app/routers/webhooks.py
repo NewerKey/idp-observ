@@ -18,7 +18,7 @@ from app.schemas.unified_schema import EventType
 from app.services.state_manager import get_state_manager
 
 logger = logging.getLogger(__name__)
-router = APIRouter(tags=["webhooks"])
+router = APIRouter(tags=["Webhooks"])
 
 # =============================================================================
 # Webhook Endpoints
