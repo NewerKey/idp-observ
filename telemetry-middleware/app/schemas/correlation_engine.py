@@ -19,9 +19,8 @@ from typing import Optional
 
 logger = logging.getLogger(__name__)
 
-# UPDATED PATTERN: Allows mixed case (e.g. test-123, PROJ-456)
-# Developers often type lowercase in branches/commits.
-JIRA_KEY_PATTERN = re.compile(r'\b([a-zA-Z][a-zA-Z0-9]+-\d+)\b')
+# Allows mixed case (e.g. test-123, PROJ-456)
+JIRA_KEY_PATTERN = re.compile(r'([a-zA-Z][a-zA-Z0-9]+-\d+)\b')
 
 
 # ============================================================
@@ -36,7 +35,6 @@ def generate_trace_id(jira_key: Optional[str]) -> str:
     Fallback: Random 128-bit hex if key is None (Standard behavior)
     """
     if not jira_key:
-        # Fallback for non-correlated events (Control Group / Noise)
         return format(random.getrandbits(128), '032x')
         
     try:
@@ -45,7 +43,7 @@ def generate_trace_id(jira_key: Optional[str]) -> str:
         # 2. Lowercase (Robustness against human typing differences)
         normalized_key = jira_key.strip().lower()
         
-        return hashlib.md5(normalized_key.encode("utf-8")).hexdigest()
+        return hashlib.md5(normalized_key.encode("utf-8"), usedforsecurity=False).hexdigest()
     except Exception as e:
         logger.error(f"Failed to generate trace ID for {jira_key}: {e}")
         return format(random.getrandbits(128), '032x')
