@@ -1,0 +1,70 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.14, pytest-7.4.4, pluggy-1.6.0
+rootdir: /app
+configfile: pytest.ini
+testpaths: tests
+plugins: cov-4.1.0, anyio-4.12.1, asyncio-0.21.1
+asyncio: mode=Mode.AUTO
+collected 42 items
+
+<Package tests>
+  <Module test_correlation_engine.py>
+    <Class TestDeterministicTraceID>
+      <Function test_same_jira_key_produces_same_trace_id>
+      <Function test_different_jira_keys_produce_different_trace_ids>
+      <Function test_hash_is_deterministic_not_random>
+      <Function test_none_jira_key_produces_random_trace_id>
+      <Function test_case_insensitivity>
+    <Class TestSpanIDGeneration>
+      <Function test_span_ids_are_unique>
+      <Function test_span_id_format>
+    <Class TestJiraKeyExtraction>
+      <Function test_extract_from_jira_payload>
+      <Function test_extract_from_gitlab_branch_name>
+      <Function test_extract_from_gitlab_commit_message>
+      <Function test_extract_mixed_case>
+    <Class TestJiraKeyPattern>
+      <Function test_valid_jira_keys>
+      <Function test_invalid_jira_keys>
+  <Module test_integration.py>
+    <Class TestEndToEndWorkflow>
+      <Function test_full_workflow_jira_to_deployment>
+      <Function test_deterministic_correlation_across_events>
+      <Function test_multiple_workflows_track_independently>
+      <Function test_workflow_without_jira_key_rejected>
+  <Module test_mappers.py>
+    <Class TestJiraMapper>
+      <Function test_map_jira_issue_created>
+      <Function test_jira_deterministic_trace_id>
+      <Function test_jira_issue_transition>
+      <Function test_jira_missing_key_returns_none>
+    <Class TestGitLabPushMapper>
+      <Function test_map_gitlab_push_with_jira_key>
+      <Function test_push_without_jira_key_returns_none>
+      <Function test_push_extracts_from_commit_message>
+    <Class TestGitLabPipelineMapper>
+      <Function test_pipeline_without_jira_key_returns_none>
+    <Class TestGitLabDeploymentMapper>
+      <Function test_map_successful_deployment>
+      <Function test_deployment_without_jira_key_returns_none>
+      <Function test_deployment_status_mapping>
+  <Module test_smoke.py>
+    <Function test_python_version>
+    <Function test_correlation_engine_import>
+    <Function test_basic_trace_id_generation>
+    <Function test_state_manager_import>
+    <Function test_mappers_import>
+  <Module test_state_manager.py>
+    <Class TestStateManager>
+      <Function test_record_first_commit>
+      <Function test_ignore_subsequent_commits>
+      <Function test_get_and_clear_removes_entry>
+      <Function test_get_nonexistent_key_returns_none>
+      <Function test_multiple_workflows_tracked_independently>
+      <Function test_reset_clears_all_state>
+      <Function test_thread_safety_basic>
+  <Module test_strategies.py>
+    <Function test_hypothesis_deterministic_correlation>
+    <Function test_hypothesis_standard_randomness>
+
+========================= 42 tests collected in 0.02s ==========================

@@ -1,1 +1,4 @@
 captured_payloads/
+
+*.pyc
+__pycache__/

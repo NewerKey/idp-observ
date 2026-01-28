@@ -15,12 +15,12 @@ import re
 import uuid
 import random
 import logging
-from typing import Optional, Tuple
+from typing import Optional
 
 logger = logging.getLogger(__name__)
 
-# Pattern matches Jira issue keys: PROJECT-NUMBER (e.g., TE-14, PROJ-123)
-JIRA_KEY_PATTERN = re.compile(r'\b([A-Z][A-Z0-9]+-\d+)\b')
+# Allows mixed case (e.g. test-123, PROJ-456)
+JIRA_KEY_PATTERN = re.compile(r'([a-zA-Z][a-zA-Z0-9]+-\d+)\b')
 
 
 # ============================================================
@@ -31,16 +31,19 @@ def generate_trace_id(jira_key: Optional[str]) -> str:
     """
     Generate a deterministic TraceID from a Jira issue key.
     
-    Algorithm: MD5(jira_key) -> 32 hex chars (128-bit)
+    Algorithm: MD5(normalized_key) -> 32 hex chars (128-bit)
     Fallback: Random 128-bit hex if key is None (Standard behavior)
     """
     if not jira_key:
-        # Fallback for non-correlated events (Control Group / Noise)
         return format(random.getrandbits(128), '032x')
         
     try:
-        # The Thesis "Secret Sauce": Deterministic Hashing
-        return hashlib.md5(jira_key.encode("utf-8")).hexdigest()
+        # THESIS CORE LOGIC: Normalization + Hashing
+        # 1. Strip whitespace
+        # 2. Lowercase (Robustness against human typing differences)
+        normalized_key = jira_key.strip().lower()
+        
+        return hashlib.md5(normalized_key.encode("utf-8"), usedforsecurity=False).hexdigest()
     except Exception as e:
         logger.error(f"Failed to generate trace ID for {jira_key}: {e}")
         return format(random.getrandbits(128), '032x')
@@ -54,10 +57,16 @@ def generate_span_id() -> str:
 
 def extract_jira_key(payload: dict, source: str) -> Optional[str]:
     """Extract Jira issue key from webhook payloads."""
+    found_key = None
     if source == "jira":
-        return _extract_from_jira(payload)
+        found_key = _extract_from_jira(payload)
     elif source == "gitlab":
-        return _extract_from_gitlab(payload)
+        found_key = _extract_from_gitlab(payload)
+    
+    # Normalize the extracted key to Uppercase for display consistency
+    # (The hash function handles the lowercase normalization for IDs internally)
+    if found_key:
+        return found_key.upper()
     return None
 
 
@@ -75,7 +84,7 @@ def _extract_from_gitlab(payload: dict) -> Optional[str]:
     """
     candidates = []
     
-    # 1. Branch reference
+    # 1. Branch reference (e.g., refs/heads/feature/TEST-42-login)
     ref = payload.get("ref")
     if ref:
         candidates.append(ref)
@@ -99,16 +108,18 @@ def _extract_from_gitlab(payload: dict) -> Optional[str]:
     if commit_title:
         candidates.append(commit_title)
     
-    # 5. Object attributes (Pipelines)
+    # 5. Object attributes (Pipelines/MRs)
     obj_attrs = payload.get("object_attributes")
     if isinstance(obj_attrs, dict):
         candidates.append(obj_attrs.get("title", ""))
         candidates.append(obj_attrs.get("source_branch", ""))
-        nested_commit = obj_attrs.get("commit")
+        # Check nested commit in MR payload
+        nested_commit = obj_attrs.get("last_commit") or obj_attrs.get("commit")
         if isinstance(nested_commit, dict):
             candidates.append(nested_commit.get("message", ""))
     
     # Scan all candidates for the pattern
+    # We prioritize the first match found
     for text in candidates:
         if text and isinstance(text, str):
             match = JIRA_KEY_PATTERN.search(text)
@@ -119,15 +130,13 @@ def _extract_from_gitlab(payload: dict) -> Optional[str]:
 
 
 # ============================================================
-# CLASS WRAPPER (for span_factory.py compatibility)
+# CLASS WRAPPER (for backward compatibility)
 # ============================================================
 
 class CorrelationEngine:
     """
     Class wrapper for correlation functions.
-    Maintained for backward compatibility with older tests.
     """
-    
     def __init__(self):
         self.jira_key_pattern = JIRA_KEY_PATTERN
     
