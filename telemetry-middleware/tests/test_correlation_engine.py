@@ -22,16 +22,16 @@ class TestDeterministicTraceID:
         CORE THESIS VALIDATION: Same input → Same output
         This is the fundamental property that enables correlation.
         """
-        trace_id_1 = generate_trace_id("TEST-123")
-        trace_id_2 = generate_trace_id("TEST-123")
+        trace_id_1 = generate_trace_id("TEST-42")
+        trace_id_2 = generate_trace_id("TEST-42")
         
         assert trace_id_1 == trace_id_2, "Deterministic hashing failed"
         assert len(trace_id_1) == 32, "Trace ID must be 32 hex chars (128-bit)"
-        print(f"Deterministic: TEST-123 → {trace_id_1}")
+        print(f"Deterministic: TEST-42 → {trace_id_1}")
     
     def test_different_jira_keys_produce_different_trace_ids(self):
         """Different Jira keys must produce different Trace IDs."""
-        trace_id_123 = generate_trace_id("TEST-123")
+        trace_id_123 = generate_trace_id("TEST-42")
         trace_id_43 = generate_trace_id("TEST-43")
         trace_id_99 = generate_trace_id("TEST-99")
         
@@ -45,11 +45,11 @@ class TestDeterministicTraceID:
         Regression test: Verify MD5 hash is stable.
         If this fails, the hashing algorithm changed (breaking change!).
         """
-        trace_id = generate_trace_id("TEST-123")
-        expected = "c160f8cc69a4f0bf2b0362752353d060"  # MD5("TEST-123")
+        trace_id = generate_trace_id("TEST-42")
+        expected = "c160f8cc69a4f0bf2b0362752353d060"  # MD5("TEST-42")
         
         assert trace_id == expected, f"Hash changed! Expected {expected}, got {trace_id}"
-        print(f"Hash stable: TEST-123 → {expected}")
+        print(f"Hash stable: TEST-42 → {expected}")
     
     def test_none_jira_key_produces_random_trace_id(self):
         """
@@ -67,11 +67,11 @@ class TestDeterministicTraceID:
     
     def test_case_sensitivity(self):
         """Jira keys are case-sensitive in hash generation."""
-        trace_id_upper = generate_trace_id("TEST-123")
-        trace_id_lower = generate_trace_id("TEST-123")
+        trace_id_upper = generate_trace_id("TEST-42")
+        trace_id_lower = generate_trace_id("TEST-42")
         
         assert trace_id_upper != trace_id_lower
-        print(f"Case-sensitive: TEST-123 ≠ TEST-123")
+        print(f"Case-sensitive: TEST-42 ≠ TEST-42")
 
 
 # Span ID Generation Tests
@@ -118,23 +118,23 @@ class TestJiraKeyExtraction:
     def test_extract_from_gitlab_branch_name(self):
         """Extract Jira key from GitLab branch reference."""
         payload = {
-            "ref": "refs/heads/TEST-123-new-feature"
+            "ref": "refs/heads/TEST-42-new-feature"
         }
         
         jira_key = extract_jira_key(payload, "gitlab")
-        assert jira_key == "TEST-123"
+        assert jira_key == "TEST-42"
         print(f"Extracted from branch: {jira_key}")
     
     def test_extract_from_gitlab_commit_message(self):
         """Extract Jira key from commit message."""
         payload = {
             "commits": [
-                {"message": "[TEST-123] Fix critical bug"}
+                {"message": "[TEST-42] Fix critical bug"}
             ]
         }
         
         jira_key = extract_jira_key(payload, "gitlab")
-        assert jira_key == "TEST-123"
+        assert jira_key == "TEST-42"
         print(f"Extracted from commit: {jira_key}")
     
     def test_extract_from_merge_request_title(self):
@@ -142,23 +142,23 @@ class TestJiraKeyExtraction:
         payload = {
             "object_kind": "merge_request",
             "object_attributes": {
-                "title": "TEST-123: Implement new feature"
+                "title": "TEST-42: Implement new feature"
             }
         }
         
         jira_key = extract_jira_key(payload, "gitlab")
-        assert jira_key == "TEST-123"
+        assert jira_key == "TEST-42"
         print(f"Extracted from MR: {jira_key}")
     
     def test_extract_from_deployment_commit_title(self):
         """Extract Jira key from deployment commit title."""
         payload = {
             "object_kind": "deployment",
-            "commit_title": "TEST-123: Deploy to production"
+            "commit_title": "TEST-42: Deploy to production"
         }
         
         jira_key = extract_jira_key(payload, "gitlab")
-        assert jira_key == "TEST-123"
+        assert jira_key == "TEST-42"
         print(f"Extracted from deployment: {jira_key}")
     
     def test_no_jira_key_returns_none(self):
@@ -176,12 +176,12 @@ class TestJiraKeyExtraction:
         """If multiple Jira keys present, return first match."""
         payload = {
             "commits": [
-                {"message": "TEST-123: Fix bug, also addresses TEST-43"}
+                {"message": "TEST-42: Fix bug, also addresses TEST-43"}
             ]
         }
         
         jira_key = extract_jira_key(payload, "gitlab")
-        assert jira_key == "TEST-123"  # First match
+        assert jira_key == "TEST-42"  # First match
         print(f"Multiple keys → First: {jira_key}")
 
 
@@ -195,7 +195,7 @@ class TestJiraKeyPattern:
     def test_valid_jira_keys(self):
         """Test regex matches valid Jira key formats."""
         valid_keys = [
-            "TEST-123",
+            "TEST-42",
             "PROJ-123",
             "ABC-1",
             "XY-99999",
@@ -213,7 +213,7 @@ class TestJiraKeyPattern:
     def test_invalid_jira_keys(self):
         """Test regex rejects invalid formats."""
         invalid_keys = [
-            "test-123",      # Lowercase project
+            "TEST-42",      # Lowercase project
             "TEST123",       # Missing hyphen
             "TEST-",        # Missing number
             "-42",          # Missing project
@@ -229,9 +229,9 @@ class TestJiraKeyPattern:
     
     def test_jira_key_in_sentence(self):
         """Test regex can find Jira key within text."""
-        text = "This commit fixes TEST-123 and also improves performance"
+        text = "This commit fixes TEST-42 and also improves performance"
         match = JIRA_KEY_PATTERN.search(text)
         
         assert match is not None
-        assert match.group(1) == "TEST-123"
+        assert match.group(1) == "TEST-42"
         print(f"Found in sentence: {match.group(1)}")
