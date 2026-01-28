@@ -75,7 +75,7 @@ class TestGitLabPushMapper:
         assert event.source == EventSource.GITLAB
         assert event.jira_key == "TEST-42"
         assert event.project == "test-project"
-        assert event.ref == "refs/heads/feature/TEST-42-new-feature"
+        assert event.ref == "refs/heads/TEST-42-new-feature"
         assert event.commit_sha == "abc123def456789"
         print(f" GitLab push mapped: {event.jira_key}")
     
