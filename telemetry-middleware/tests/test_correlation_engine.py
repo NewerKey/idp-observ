@@ -23,13 +23,19 @@ class TestDeterministicTraceID:
         
         assert trace_id_1 == trace_id_2, "Deterministic hashing failed"
         assert len(trace_id_1) == 32, "Trace ID must be 32 hex chars (128-bit)"
+        print(f"Deterministic: TEST-42 → {trace_id_1}")
+
     
     def test_different_jira_keys_produce_different_trace_ids(self):
         """Different Jira keys must produce different Trace IDs."""
-        trace_id_1 = generate_trace_id("TEST-42")
-        trace_id_2 = generate_trace_id("TEST-43")
+        trace_id_42 = generate_trace_id("TEST-42")
+        trace_id_43 = generate_trace_id("TEST-43")
+        trace_id_99 = generate_trace_id("TEST-99")
         
-        assert trace_id_1 != trace_id_2
+        assert trace_id_42 != trace_id_43
+        assert trace_id_42 != trace_id_99
+        assert trace_id_43 != trace_id_99
+        print(f"Different keys have different IDs")
     
     def test_known_hash_value_regression(self):
         """
@@ -38,9 +44,23 @@ class TestDeterministicTraceID:
         This ensures case-insensitivity doesn't break correlation.
         """
         trace_id = generate_trace_id("TEST-42")
-        expected = "0a2d9a70090c427845f3c16b651b14c3"
+        expected = "c160f8cc69a4f0bf2b0362752353d060"  # MD5 of 'test-42'
         
         assert trace_id == expected, f"Hash algorithm changed! Got {trace_id}"
+
+    def test_none_jira_key_produces_random_trace_id(self):
+        """
+        Fallback behavior: None → random Trace ID (control group).
+        This ensures the system doesn't crash on missing Jira keys.
+        """
+        trace_id_1 = generate_trace_id(None)
+        trace_id_2 = generate_trace_id(None)
+        
+        # Random IDs should be different
+        assert trace_id_1 != trace_id_2, "Random IDs should not match"
+        assert len(trace_id_1) == 32
+        assert len(trace_id_2) == 32
+        print(f"Fallback: None → Random IDs")
     
     def test_case_insensitivity(self):
         """

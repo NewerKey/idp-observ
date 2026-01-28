@@ -130,7 +130,7 @@ def sample_gitlab_pipeline_payload():
         "object_kind": "pipeline",
         "object_attributes": {
             "id": 12345,
-            "ref": "TEST-42-new-feature",
+            "ref": "refs/heads/TEST-42-new-feature",
             "sha": "abc123def456789",
             "status": "success",
             "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")

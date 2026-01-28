@@ -95,7 +95,7 @@ class TestGitLabPushMapper:
         """Extract Jira key from commit message."""
         payload = {
             "object_kind": "push",
-            "ref": "refs/heads/main",
+            "ref": "main",
             "commits": [
                 {"message": "[TEST-99] Important fix"}
             ]
@@ -127,7 +127,7 @@ class TestGitLabPipelineMapper:
         payload = {
             "object_kind": "pipeline",
             "object_attributes": {
-                "ref": "main",  # No Jira key
+                "ref": "refs/heads/main",  # No Jira key
                 "status": "success"
             }
         }
