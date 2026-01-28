@@ -11,6 +11,8 @@ services:
     volumes:
       - ./telemetry-middleware/app:/app/app:ro
       - ./telemetry-middleware/captured_payloads:/app/captured_payloads
+      - ./telemetry-middleware/tests:/app/tests
+      - ./telemetry-middleware/pytest.ini:/app/pytest.ini:ro
     environment:
       - LOG_LEVEL=INFO
       - CORRELATION_STRATEGY=${CORRELATION_STRATEGY}
