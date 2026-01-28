@@ -53,3 +53,10 @@ deploy-prod:
     url: https://gitlab.com/$CI_PROJECT_PATH/-/jobs/$CI_JOB_ID/artifacts/browse/dist
   only:
     - main
+after_script:
+  - |
+    if [ "$CI_JOB_STATUS" == "success" ]; then
+      echo "Pipeline completed successfully for version $VERSION"
+    else
+      echo "Pipeline failed at stage: $CI_JOB_STAGE"
+    fi
