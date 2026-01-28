@@ -67,11 +67,11 @@ class TestDeterministicTraceID:
     
     def test_case_sensitivity(self):
         """Jira keys are case-sensitive in hash generation."""
-        trace_id_upper = generate_trace_id("TEST-42")
-        trace_id_lower = generate_trace_id("test-42")
+        trace_id_upper = generate_trace_id("TEST-123")
+        trace_id_lower = generate_trace_id("TEST-123")
         
         assert trace_id_upper != trace_id_lower
-        print(f"Case-sensitive: TEST-42 ≠ test-42")
+        print(f"Case-sensitive: TEST-123 ≠ TEST-123")
 
 
 # Span ID Generation Tests
@@ -142,7 +142,7 @@ class TestJiraKeyExtraction:
         payload = {
             "object_kind": "merge_request",
             "object_attributes": {
-                "title": "TEST-42: Implement new feature"
+                "title": "TEST-123: Implement new feature"
             }
         }
         
@@ -229,7 +229,7 @@ class TestJiraKeyPattern:
     
     def test_jira_key_in_sentence(self):
         """Test regex can find Jira key within text."""
-        text = "This commit fixes TEST-42 and also improves performance"
+        text = "This commit fixes TEST-123 and also improves performance"
         match = JIRA_KEY_PATTERN.search(text)
         
         assert match is not None
