@@ -33,18 +33,20 @@ The environment runs as a "Local Production" stack using Docker Compose.
 
 ## ⚡️ Quick Start
 
-**1. Clone the repository-SSH**
+1. Clone the repository
 
 You can do so via HTTPs as well
 
-```
+```bash
 git clone git@gitlab.com:experimental4520136/idp-observ.git
 cd idp-observ
 cp .env.example .env
 ```
 
-**2. Set Environment Variables**
+Set Environment Variables
 
-**3.Start the application**
+- Make a copy of .env.example and rename to .env
+
+  3.Start the application\*\*
 
 `docker-compose -f docker-compose.full.yaml up -d`
