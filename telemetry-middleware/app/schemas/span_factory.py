@@ -87,7 +87,7 @@ class SpanFactory:
             span_id_int = None
             logger.debug(f"🔍 Using random IDs (control group or missing Jira key)")
 
-        # CRITICAL FIX: Check for None explicitly, not truthy value
+        # Check for None explicitly, not truthy value
         token = None
         if trace_id_int is not None and span_id_int is not None:
             token = current_ids.set((trace_id_int, span_id_int))
