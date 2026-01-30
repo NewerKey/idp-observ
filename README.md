@@ -47,6 +47,6 @@ Set Environment Variables
 
 - Make a copy of .env.example and rename to .env
 
-  3.Start the application\*\*
+  3.Start the application: This starts the full observability stack including backstage.
 
 `docker-compose -f docker-compose.full.yaml up -d`
