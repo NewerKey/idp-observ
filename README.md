@@ -48,3 +48,7 @@ cp .env.example .env
 - Start the application: This starts the full observability stack including backstage.
 
 `docker-compose -f docker-compose.full.yaml up -d`
+
+## Resources
+
+- [OpenTelemetry](https://opentelemetry.io/)
