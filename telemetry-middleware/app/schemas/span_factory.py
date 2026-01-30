@@ -67,19 +67,33 @@ class SpanFactory:
         # Ensure strategy is checked correctly every time
         active_strategy = os.getenv("CORRELATION_STRATEGY", "deterministic").lower()
         
+        # DEBUG logging
+        logger.debug(f"🔍 Strategy: {active_strategy}, Event trace_id: {event.trace_id}, Event span_id: {event.span_id}")
+        
         if active_strategy == "deterministic" and event.trace_id and event.span_id:
             # EXPERIMENTAL GROUP: Use Deterministic Correlation
-            trace_id_int = int(event.trace_id, 16)
-            span_id_int = int(event.span_id, 16)
+            try:
+                trace_id_int = int(event.trace_id, 16)
+                span_id_int = int(event.span_id, 16)
+                logger.debug(f"🔍 Converted to int - trace: {trace_id_int}, span: {span_id_int}")
+            except (ValueError, TypeError) as e:
+                logger.error(f"❌ Failed to convert IDs: {e}")
+                trace_id_int = None
+                span_id_int = None
         else:
             # CONTROL GROUP: Standard random behavior
             # We explicitly pass None so DeterministicIdGenerator falls back to random
             trace_id_int = None
             span_id_int = None
+            logger.debug(f"🔍 Using random IDs (control group or missing Jira key)")
 
+        # Check for None explicitly, not truthy value
         token = None
-        if trace_id_int and span_id_int:
+        if trace_id_int is not None and span_id_int is not None:
             token = current_ids.set((trace_id_int, span_id_int))
+            logger.debug(f"✅ Set deterministic IDs in context")
+        else:
+            logger.debug(f"⚠️ NOT setting context (will use random IDs)")
         
         try:
             span = self.tracer.start_span(
@@ -87,6 +101,11 @@ class SpanFactory:
                 kind=SpanKind.SERVER,
                 start_time=int(event.timestamp.timestamp() * 1e9) if event.timestamp else None,
             )
+            
+            # DEBUG: Log actual Trace ID created
+            actual_trace_id = format(span.get_span_context().trace_id, '032x')
+            logger.debug(f"🔍 Created span with Trace ID: {actual_trace_id}")
+            
             self._apply_semantic_conventions(span, event)
             return span
         finally:
