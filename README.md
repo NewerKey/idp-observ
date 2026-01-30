@@ -4,17 +4,17 @@ By: Yvette Nuerkie Nartey
 
 This project implements a Unified Signal Architecture for modern DevOps toolchains. It solves the "severed trace" problem by using Deterministic Trace Correlation to link asynchronous events from Jira and GitLab into a single, cohesive OpenTelemetry trace.
 
-## 🛠 Key Features
+## Key Features
 
 - Deterministic Tracing: Uses MD5-hashed Jira keys to ensure cross-system trace continuity without header propagation.
 
 - DORA Metrics Automation: Automatically calculates Lead Time for Changes (LTC) and Deployment Frequency.
 
-- Observability Trifecta: Integrated Tracing, Metrics SDK.
+- Observability Trifecta: Integrated Tracing, Metrics and Structured Logging
 
-- IDP Integration: Built-in support for Backstage with embedded Grafana and Jaeger views.
+- IDP Integration: Built-in support for Backstage with embedded Grafana and link Jaeger views.
 
-## 🏗 System Architecture
+## System Architecture
 
 The environment runs as a "Local Production" stack using Docker Compose.
 
@@ -31,9 +31,9 @@ The environment runs as a "Local Production" stack using Docker Compose.
 - Python 3.10+ (for local development).
 - Ngrok (required for receiving real webhooks from Jira/GitLab Cloud). You can use other cloud options like Gitpod to get secure links
 
-## ⚡️ Quick Start
+## Quick Start
 
-1. Clone the repository
+- Clone the repository
 
 You can do so via HTTPs as well
 
@@ -43,10 +43,8 @@ cd idp-observ
 cp .env.example .env
 ```
 
-Set Environment Variables
+- Set Environment Variables
 
-- Make a copy of .env.example and rename to .env
-
-  3.Start the application: This starts the full observability stack including backstage.
+- Start the application: This starts the full observability stack including backstage.
 
 `docker-compose -f docker-compose.full.yaml up -d`
