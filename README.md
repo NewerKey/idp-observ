@@ -49,6 +49,8 @@ cp .env.example .env
 
 `docker-compose -f docker-compose.full.yaml up -d`
 
-## Resources
+## Experimental Tech Stack
 
 - [OpenTelemetry](https://opentelemetry.io/)
+- Grafana
+- Python(FasTAPI)
