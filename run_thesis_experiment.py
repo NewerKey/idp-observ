@@ -5,6 +5,7 @@ import argparse
 import subprocess
 import sys
 import re
+import json
 from datetime import datetime, timezone, timedelta
 
 # =============================================================================
@@ -12,11 +13,11 @@ from datetime import datetime, timezone, timedelta
 # =============================================================================
 MIDDLEWARE_URL = "https://exodermal-lakita-covertly.ngrok-free.dev"
 
-# HEADERS (Required for Ngrok Free Tier to bypass warning page)
+# HEADERS (Required for Ngrok Free Tier)
 HEADERS = {
     "Content-Type": "application/json",
     "ngrok-skip-browser-warning": "true",
-    "User-Agent": "Thesis-Experiment-Script/1.0"
+    "User-Agent": "Thesis-Experiment-Script/1.2"
 }
 
 # =============================================================================
@@ -36,16 +37,14 @@ def get_current_strategy():
     return None
 
 def update_environment_and_restart(target_strategy):
-    """
-    Checks if restart is needed. If so, updates .env and restarts Docker.
-    """
+    """Checks if restart is needed. If so, updates .env and restarts Docker."""
     current_strategy = get_current_strategy()
     
     if current_strategy == target_strategy:
-        print(f"\n✅ Configuration already set to '{target_strategy}'. Skipping restart.")
+        print(f"\nConfiguration already set to '{target_strategy}'. Skipping restart.")
         return
 
-    print(f"\n⚙️  CONFIGURATION CHANGE: '{current_strategy}' -> '{target_strategy}'")
+    print(f"\nCONFIGURATION CHANGE: '{current_strategy}' -> '{target_strategy}'")
     
     # Update .env file
     new_lines = []
@@ -69,20 +68,17 @@ def update_environment_and_restart(target_strategy):
         print("   Updated .env file.")
         
     except FileNotFoundError:
-        print("❌ Error: .env file not found.")
+        print("Error: .env file not found.")
         sys.exit(1)
 
     # Restart Middleware Container
-    print("🔄 Restarting middleware container to apply changes...")
+    print("Restarting middleware container to apply changes...")
     subprocess.run(
         ["docker", "compose", "-f", "docker-compose.full.yaml", "up", "-d", "middleware"],
         check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE
     )
 
-    # Wait for Healthcheck
-    # Note: Since we are using ngrok, checking localhost might fail if docker is remote.
-    # We will assume docker compose works locally.
-    print("⏳ Waiting 10s for container to stabilize...")
+    print("Waiting 10s for container to stabilize...")
     time.sleep(10) 
 
 def generate_iso_time(base_time, offset_minutes=0):
@@ -95,39 +91,52 @@ def generate_gitlab_deploy_time(base_time, offset_minutes=0):
     dt = base_time + timedelta(minutes=offset_minutes)
     return dt.strftime("%Y-%m-%d %H:%M:%S +0000")
 
-def send_step(step_name, endpoint, payload):
-    """Interactive sender that waits for user confirmation."""
-    input(f"   👉 Press Enter to execute: {step_name}...")
+def send_step(step_name, endpoint, payload, description_time):
+    """Interactive sender that prints real-time server responses."""
+    print(f"\n[STEP] {step_name}")
+    print(f"   Timestamp in Payload: {description_time}")
+    input(f"   Press Enter to send...")
+    
     try:
+        start_req = time.time()
         r = requests.post(f"{MIDDLEWARE_URL}{endpoint}", json=payload, headers=HEADERS)
+        duration = (time.time() - start_req) * 1000
+        
         if r.status_code in [200, 201, 202]:
-            print(f"      ✅ Sent! (Status: {r.status_code})")
+            print(f"   SUCCESS ({r.status_code}) - {duration:.0f}ms")
+            try:
+                # Try to print formatted JSON response if needed, otherwise just OK
+                print(f"   Response: OK")
+            except:
+                print(f"   Response: {r.text}")
         else:
-            print(f"      ⚠️  Warning: Server returned {r.status_code}")
-            print(f"      Response: {r.text}")
+            print(f"   FAILED ({r.status_code})")
+            print(f"   Response: {r.text}")
+            
     except Exception as e:
-        print(f"      ❌ Failed to send: {e}")
+        print(f"   Network Error: {e}")
 
 # =============================================================================
 # 2. WORKFLOW EXECUTION
 # =============================================================================
 
 def run_workflow(run_id, jira_key, group_strategy):
-    print(f"\n🚀 STARTING RUN {run_id} ({group_strategy.upper()}) | Key: {jira_key}")
-    print("   -------------------------------------------------------")
+    print(f"\n=======================================================")
+    print(f"STARTING RUN {run_id} ({group_strategy.upper()}) | Key: {jira_key}")
+    print(f"=======================================================")
     
-    # Base time is NOW. All event timestamps are relative to this moment
-    # to ensure they look coherent in Jaeger/Prometheus.
-    base_time = datetime.now(timezone.utc)
+    # STRATEGY: Shift the "simulation" to the past so Jaeger shows it immediately.
+    # Start time = 15 minutes ago.
+    base_time = datetime.now(timezone.utc) - timedelta(minutes=15)
 
     # SIMULATION TIMING (3 Minutes per step)
-    t_start = 0   # Jira Create
-    t_commit = 3  # GitLab Push (Start of LTC)
-    t_build = 6   # Pipeline
-    t_deploy = 9  # Deployment (End of LTC)
-    t_done = 12   # Jira Done
+    t_start = 0   # Jira Create (-15 mins ago)
+    t_commit = 3  # GitLab Push (-12 mins ago)
+    t_build = 6   # Pipeline    (-9 mins ago)
+    t_deploy = 9  # Deployment  (-6 mins ago)
+    t_done = 12   # Jira Done   (-3 mins ago)
     
-    # Timestamps
+    # Generate Strings
     start_ts = generate_iso_time(base_time, t_start)
     commit_ts = generate_iso_time(base_time, t_commit) 
     deploy_ts_str = generate_gitlab_deploy_time(base_time, t_deploy)
@@ -140,31 +149,23 @@ def run_workflow(run_id, jira_key, group_strategy):
     # STEP 1: Jira Issue Created
     # ---------------------------------------------------------
     step_1_payload = {
-        "timestamp": int(time.time() * 1000),
+        "timestamp": int(base_time.timestamp() * 1000),
         "webhookEvent": "jira:issue_created",
         "issue_event_type_name": "issue_created",
-        "user": {
-            "displayName": "Researcher",
-            "accountId": "thesis_admin",
-            "active": True
-        },
+        "user": {"displayName": "Researcher", "accountId": "thesis_admin", "active": True},
         "issue": {
             "id": "10587",
             "key": jira_key, 
             "fields": {
                 "summary": f"Thesis Experiment {run_id}",
-                "status": {
-                    "name": "To Do",
-                    "id": "10033",
-                    "statusCategory": {"key": "new", "name": "To Do"}
-                },
+                "status": {"name": "To Do", "id": "10033", "statusCategory": {"key": "new", "name": "To Do"}},
                 "project": {"id": "10033", "key": "TE", "name": "Thesis Experiment"},
-                "issuetype": {"id": "10037", "name": "Story", "subtask": False},
+                "issuetype": {"id": "10037", "name": "Story"},
                 "priority": {"name": "Medium", "id": "3"}
             }
         }
     }
-    send_step("1. Jira Issue Created", "/webhooks/jira", step_1_payload)
+    send_step("1. Jira Issue Created", "/webhooks/jira", step_1_payload, start_ts)
 
     # ---------------------------------------------------------
     # STEP 2: GitLab Push
@@ -189,19 +190,18 @@ def run_workflow(run_id, jira_key, group_strategy):
                 "id": str(uuid.uuid4()).replace('-', ''),
                 "message": f"[{jira_key}] Implement core logic\n",
                 "title": f"[{jira_key}] Implement core logic",
-                "timestamp": commit_ts, # Critical for LTC start
+                "timestamp": commit_ts, 
                 "author": {"name": "Researcher", "email": "researcher@example.com"}
             }
         ],
         "user_name": "Researcher",
         "total_commits_count": 1
     }
-    send_step("2. GitLab Push", "/webhooks/gitlab", step_2_payload)
+    send_step("2. GitLab Push", "/webhooks/gitlab", step_2_payload, commit_ts)
 
     # ---------------------------------------------------------
     # STEP 3: GitLab Pipeline
     # ---------------------------------------------------------
-    # We send "success" status directly to save clicks, but with the correct timestamp
     pipeline_id = int(time.time())
     step_3_payload = {
         "object_kind": "pipeline",
@@ -212,14 +212,10 @@ def run_workflow(run_id, jira_key, group_strategy):
             "created_at": generate_iso_time(base_time, t_build),
             "sha": "6ba7dfb6148d12966ed63dd10d84cf67e240bab6"
         },
-        "project": {
-            "id": 74187743,
-            "name": "idp-Observ",
-            "path_with_namespace": "experimental4520136/idp-observ"
-        },
+        "project": {"id": 74187743, "name": "idp-Observ"},
         "user": {"name": "Researcher", "username": "Researcher"}
     }
-    send_step("3. GitLab Pipeline (Success)", "/webhooks/gitlab", step_3_payload)
+    send_step("3. GitLab Pipeline", "/webhooks/gitlab", step_3_payload, generate_iso_time(base_time, t_build))
 
     # ---------------------------------------------------------
     # STEP 4: GitLab Deployment
@@ -227,23 +223,19 @@ def run_workflow(run_id, jira_key, group_strategy):
     step_4_payload = {
         "object_kind": "deployment",
         "status": "success",
-        "status_changed_at": deploy_ts_str, # Critical for LTC end
+        "status_changed_at": deploy_ts_str,
         "environment": "production",
         "commit_title": f"Merge branch '{branch_name}' into 'main'",
         "ref": "main",
-        "project": {
-            "id": 74187743,
-            "name": "idp-Observ",
-            "path_with_namespace": "experimental4520136/idp-observ"
-        }
+        "project": {"id": 74187743, "name": "idp-Observ"}
     }
-    send_step("4. GitLab Deployment (Success)", "/webhooks/gitlab", step_4_payload)
+    send_step("4. GitLab Deployment", "/webhooks/gitlab", step_4_payload, deploy_ts_str)
 
     # ---------------------------------------------------------
     # STEP 5: Jira Done
     # ---------------------------------------------------------
     step_5_payload = {
-        "timestamp": int(time.time() * 1000),
+        "timestamp": int((base_time + timedelta(minutes=t_done)).timestamp() * 1000),
         "webhookEvent": "jira:issue_updated",
         "issue_event_type_name": "issue_generic",
         "issue": {
@@ -251,11 +243,7 @@ def run_workflow(run_id, jira_key, group_strategy):
             "key": jira_key,
             "fields": {
                 "summary": f"Thesis Experiment {run_id}",
-                "status": {
-                    "name": "Done",
-                    "id": "10035",
-                    "statusCategory": {"key": "done", "name": "Complete"}
-                },
+                "status": {"name": "Done", "id": "10035", "statusCategory": {"key": "done", "name": "Complete"}},
                 "project": {"key": "TE", "name": "Thesis Experiment"},
                 "resolutiondate": done_ts
             }
@@ -270,7 +258,7 @@ def run_workflow(run_id, jira_key, group_strategy):
             }]
         }
     }
-    send_step("5. Jira Issue Done", "/webhooks/jira", step_5_payload)
+    send_step("5. Jira Issue Done", "/webhooks/jira", step_5_payload, done_ts)
     
     # ---------------------------------------------------------
     # REPORT GENERATION
@@ -281,8 +269,10 @@ def run_workflow(run_id, jira_key, group_strategy):
     else:
         root_span_text = '"N/A - Fragmented"'
 
-    print(f"\n✅ Run {run_id} Completed.")
-    print(f"👇 COPY THIS TO YOUR NOTES 👇")
+    print(f"\n=======================================================")
+    print(f"Run {run_id} Completed.")
+    print(f"=======================================================")
+    print(f"COPY THIS TO YOUR NOTES")
     print(f"run_id: {run_id}")
     print(f"jira_key: {jira_key}")
     print(f"strategy: {group_strategy}")
@@ -348,11 +338,11 @@ if __name__ == "__main__":
     # 1. Automatic Strategy Switch & Restart
     update_environment_and_restart(strategy_name)
 
-    print(f"🧪 STARTING {args.group.upper()} EXPERIMENT ({len(runs)} Runs)")
-    print("ℹ️  INTERACTIVE MODE: Press Enter to step through the workflow.")
+    print(f"STARTING {args.group.upper()} EXPERIMENT ({len(runs)} Runs)")
+    print("INTERACTIVE MODE: Timestamps are backdated (-15m) for instant Jaeger visibility.")
     input("Press Enter to begin the first run...")
 
     for run_id, key in runs:
         run_workflow(run_id, key, strategy_name)
         if run_id != runs[-1][0]:
-            input(f"⏸️  Run {run_id} done. Capture evidence. Press Enter for next...")
+            input(f"Run {run_id} done. Capture evidence. Press Enter for next...")
