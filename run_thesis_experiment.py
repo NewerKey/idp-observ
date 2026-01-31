@@ -101,8 +101,7 @@ def generate_gitlab_deploy_time(offset_minutes=0):
 def run_workflow(run_id, jira_key, group_strategy):
     print(f"🚀 STARTING RUN {run_id} ({group_strategy.upper()}) | Key: {jira_key}")
 
-    # SIMULATION TIMING (Minutes from start)
-    # These offsets determine the timestamps sent in the JSON, establishing the "Lead Time"
+    # SIMULATION TIMING
     t_start = 0   # Jira Create
     t_commit = 5  # GitLab Push (Start of LTC)
     t_build = 10  # Pipeline
@@ -115,7 +114,6 @@ def run_workflow(run_id, jira_key, group_strategy):
     deploy_ts_str = generate_gitlab_deploy_time(t_deploy)
     done_ts = generate_iso_time(t_done)
     
-    # Expected Lead Time Calculation (15 - 5 = 10 minutes = 600 seconds)
     expected_ltc = (t_deploy - t_commit) * 60.0
 
     # ---------------------------------------------------------
@@ -174,7 +172,7 @@ def run_workflow(run_id, jira_key, group_strategy):
                 "id": str(uuid.uuid4()).replace('-', ''),
                 "message": f"[{jira_key}] Implement core logic\n",
                 "title": f"[{jira_key}] Implement core logic",
-                "timestamp": commit_ts, # Critical for LTC start
+                "timestamp": commit_ts,
                 "author": {"name": "Yvette Nartey", "email": "newerkey@gmail.com"}
             }
         ],
@@ -183,7 +181,7 @@ def run_workflow(run_id, jira_key, group_strategy):
     })
 
     # ---------------------------------------------------------
-    # STEP 3: GitLab Pipeline (Pending -> Running -> Success)
+    # STEP 3: GitLab Pipeline
     # ---------------------------------------------------------
     pipeline_id = int(time.time())
     for status in ["pending", "running", "success"]:
@@ -208,7 +206,6 @@ def run_workflow(run_id, jira_key, group_strategy):
     # ---------------------------------------------------------
     # STEP 4: GitLab Deployment
     # ---------------------------------------------------------
-    # 4a. Deployment Started
     requests.post(f"{MIDDLEWARE_URL}/webhooks/gitlab", json={
         "object_kind": "deployment",
         "status": "running",
@@ -219,11 +216,10 @@ def run_workflow(run_id, jira_key, group_strategy):
         "project": {"id": 74187743, "name": "idp-Observ"}
     })
     
-    # 4b. Deployment Completed (Success)
     requests.post(f"{MIDDLEWARE_URL}/webhooks/gitlab", json={
         "object_kind": "deployment",
         "status": "success",
-        "status_changed_at": deploy_ts_str, # Critical for LTC end
+        "status_changed_at": deploy_ts_str,
         "environment": "production",
         "commit_title": f"Merge branch '{branch_name}' into 'main'",
         "ref": "main",
@@ -267,8 +263,15 @@ def run_workflow(run_id, jira_key, group_strategy):
     })
     
     # ---------------------------------------------------------
-    # REPORT GENERATION
+    # REPORT GENERATION (FIXED FOR PYTHON < 3.12)
     # ---------------------------------------------------------
+    
+    # Pre-calculate strings to avoid backslashes in f-strings
+    if group_strategy == 'deterministic':
+        root_span_text = f'"{jira_key} (JIRA)"'
+    else:
+        root_span_text = '"N/A - Fragmented"'
+
     print(f"✅ Run {run_id} Completed.\n")
     print(f"👇 COPY THIS TO YOUR NOTES 👇")
     print(f"run_id: {run_id}")
@@ -281,7 +284,7 @@ def run_workflow(run_id, jira_key, group_strategy):
     print(f"\n# Jaeger Results")
     print(f"traces_count: ___")
     print(f"spans_total: ___")
-    print(f"root_span: {'\"' + jira_key + ' (JIRA)\"' if group_strategy == 'deterministic' else '\"N/A - Fragmented\"'}")
+    print(f"root_span: {root_span_text}")
     
     print(f"\n# Prometheus Results")
     if group_strategy == 'deterministic':
