@@ -1,9 +1,6 @@
 # IDP - Observability: Unified Signal Architecure
 
-![Status](https://img.shields.io/badge/status-active-success)
-![Python](https://img.shields.io/badge/Python-3.11%2B-blue)
-![Docker](https://img.shields.io/badge/Docker-Compose-orange)
-![Thesis](https://img.shields.io/badge/Type-Thesis%20Project-purple)
+![Status](https://img.shields.io/badge/status-active-success) ![Python](https://img.shields.io/badge/Python-3.11%2B-blue) ![Docker](https://img.shields.io/badge/Docker-Compose-orange) ![Thesis](https://img.shields.io/badge/Type-Thesis%20Project-purple)
 
 By: Yvette Nuerkie Nartey
 
@@ -17,15 +14,39 @@ The environment runs as a "Local Production" stack using Docker Compose.
 
 ## Key Components
 
-|      Component       |                                 Function                                  |
-| :------------------: | :-----------------------------------------------------------------------: |
-| Telemetry Middleware |    FastAPI service that correlates events and generates OTel signals.     |
-|        Jaeger        | Distributed tracing backend for visualizing happy path developer workflow |
-|      Prometheus      |    Time=series database for storing Lead Time and Deployment Frequency    |
-|       Grafana        |                    Visualizes metrics from Prometheus                     |
-|      Backstage       |         The IDP that shows signals into a developer-centric view          |
+| Component | Function |
+| :-: | :-: |
+| Telemetry Middleware | FastAPI service that correlates events and generates OTel signals. |
+| Jaeger | Distributed tracing backend for visualizing happy path developer workflow |
+| Prometheus | Time=series database for storing Lead Time and Deployment Frequency |
+| Grafana | Visualizes metrics from Prometheus |
+| Backstage | The IDP that shows signals into a developer-centric view |
 
 ## Project Structure
+
+```tree
+.
+├── backstage-ote/                 # Internal Developer Portal (Backstage Monorepo)
+│   ├── packages/
+│   │   ├── app/                   # React Frontend (The UI)
+│   │   └── backend/               # Node.js Backend (Catalog & Plugins)
+│   ├── app-config.yaml            # Main Backstage Configuration
+│   └── Dockerfile                 # IDP Container definition
+├── docs/                          # Project Documentation
+│   └── thesis_evidence/           # Screenshots & Raw Data
+├── telemetry-middleware/          # Python Service (Trace Correlation Core)
+│   ├── app/
+│   │   ├── main.py                # Entry Point
+│   │   ├── id_generator.py        # Deterministic ID Logic
+│   │   ├── routers/               # API Endpoints (Webhooks)
+│   │   ├── schemas/               # Data Models (Mappers & Factory)
+│   │   └── services/              # Business Logic (State & Processor)
+│   └── Dockerfile
+├── .gitlab-ci.yml                 # CI/CD Pipeline Definitions
+├── docker-compose.full.yaml       # Orchestrates the Full Stack (IDP + Middleware)
+├── README.md
+└── switch_experiment.sh           # Utility script for thesis experiments
+```
 
 ## Key Features
 
@@ -58,7 +79,7 @@ cp .env.example .env
 
 This launches the middleware, jaeger, grafana, ngrok, prometheus and Backstage
 
-`docker-compose -f docker-compose.full.yaml up -d`
+`docker compose -f docker-compose.full.yaml up -d`
 
 ### Verify Installation
 
@@ -67,6 +88,28 @@ This launches the middleware, jaeger, grafana, ngrok, prometheus and Backstage
 - Backtage IDP:
 - Grafana:
 - Prometheus:
+
+## Testing
+
+The [test suite](./telemetry-middleware/tests/) runs directly inside the Docker container to test and validate the middleware implementation for environmental consistency.
+
+- Run all Tests
+
+Execute the full pytest suite inside the running middleware container:
+
+`docker exec -it telemetry-middleware pytest`
+
+- Run Specific Tests
+
+For example, to run only the thesis hypothesis tests (Control vs. Experimental groups):
+
+`docker exec -it telemetry-middleware pytest tests/test_strategies.py -v`
+
+- View Coverage
+
+To generate a coverage report inside the container:
+
+`docker exec -it telemetry-middleware pytest --cov=app tests/`
 
 ## Documentation
 
