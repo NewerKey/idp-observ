@@ -231,3 +231,12 @@ def get_span_factory() -> SpanFactory:
     if _span_factory is None:
         _span_factory = SpanFactory()
     return _span_factory
+
+def reset_span_factory():
+    """
+    Resets the singleton instance. 
+    CRITICAL for tests to switch between Standard and Deterministic strategies.
+    """
+    global _span_factory
+    _span_factory = None
+    logger.info("SpanFactory singleton reset.")

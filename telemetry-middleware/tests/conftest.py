@@ -17,7 +17,7 @@ from app.telemetry import setup_telemetry, shutdown_telemetry
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 # ============================================================================
-# Telemetry Strategy Control (CRITICAL FIX)
+# Telemetry Strategy Control
 # ============================================================================
 
 def reset_otel_singleton():
@@ -33,6 +33,7 @@ def strategy_deterministic():
     """Fixture to force Deterministic correlation logic for a specific test."""
     reset_otel_singleton()
     os.environ["CORRELATION_STRATEGY"] = "deterministic"
+    # Re-initialize telemetry with new env var
     setup_telemetry(service_name="test-middleware-deterministic")
     yield
     shutdown_telemetry()
@@ -42,12 +43,13 @@ def strategy_standard():
     """Fixture to force Standard (Random) correlation logic for a specific test."""
     reset_otel_singleton()
     os.environ["CORRELATION_STRATEGY"] = "standard"
+    # Re-initialize telemetry with new env var
     setup_telemetry(service_name="test-middleware-standard")
     yield
     shutdown_telemetry()
 
 # ============================================================================
-# Jira Fixtures (Kept exactly as provided)
+# Jira Fixtures
 # ============================================================================
 
 @pytest.fixture
@@ -64,9 +66,7 @@ def sample_jira_payload():
                 "project": {"key": "TEST"}
             }
         },
-        "user": {
-            "displayName": "Test User"
-        }
+        "user": {"displayName": "Test User"}
     }
 
 @pytest.fixture
@@ -92,13 +92,11 @@ def sample_jira_transition_payload():
                 }
             ]
         },
-        "user": {
-            "displayName": "Test User"
-        }
+        "user": {"displayName": "Test User"}
     }
 
 # ============================================================================
-# GitLab Fixtures (Kept exactly as provided)
+# GitLab Fixtures
 # ============================================================================
 
 @pytest.fixture
@@ -115,33 +113,9 @@ def sample_gitlab_push_payload():
                 "timestamp": datetime.now(timezone.utc).isoformat()
             }
         ],
-        "project": {
-            "name": "test-project",
-            "path_with_namespace": "user/test-project"
-        },
+        "project": {"name": "test-project", "path_with_namespace": "user/test-project"},
         "user_username": "testuser",
         "user_name": "Test User"
-    }
-
-@pytest.fixture
-def sample_gitlab_pipeline_payload():
-    """Sample GitLab pipeline webhook payload."""
-    return {
-        "object_kind": "pipeline",
-        "object_attributes": {
-            "id": 12345,
-            "ref": "refs/heads/TEST-42-new-feature",
-            "sha": "abc123def456789",
-            "status": "success",
-            "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
-        },
-        "project": {
-            "name": "test-project"
-        },
-        "user": {
-            "username": "testuser",
-            "name": "Test User"
-        }
     }
 
 @pytest.fixture
@@ -154,14 +128,8 @@ def sample_gitlab_deployment_payload():
         "commit_title": "[TEST-42] Deploy to production",
         "commit_url": "https://gitlab.com/user/repo/-/commit/abc123",
         "status_changed_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S +0000"),
-        "project": {
-            "name": "test-project",
-            "path_with_namespace": "user/test-project"
-        },
-        "user": {
-            "name": "Test User",
-            "username": "testuser"
-        }
+        "project": {"name": "test-project", "path_with_namespace": "user/test-project"},
+        "user": {"name": "Test User", "username": "testuser"}
     }
 
 # ============================================================================
@@ -181,7 +149,6 @@ def reset_state_between_tests():
     state_mgr.reset()
 
     # 2. Reset OpenTelemetry (Default to Deterministic if no specific fixture used)
-    # This prevents the "Invalid ID" (0000...) error in general tests
     if "CORRELATION_STRATEGY" not in os.environ:
         os.environ["CORRELATION_STRATEGY"] = "deterministic"
     
@@ -190,6 +157,5 @@ def reset_state_between_tests():
     
     yield
     
-    # Teardown
     shutdown_telemetry()
     state_mgr.reset()
