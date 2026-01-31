@@ -4,7 +4,6 @@ Telemetry Middleware - Main Application Entry Point
 This FastAPI application receives webhook events from Jira and GitLab,
 applies deterministic correlation (TraceID = MD5(JiraKey)), and exports
 unified observability signals to Jaeger and Prometheus.
-
 """
 import logging
 import os
@@ -12,13 +11,13 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from opentelemetry import trace
-from app.telemetry import setup_telemetry, shutdown_telemetry
-
 from prometheus_fastapi_instrumentator import Instrumentator
 
+from app.telemetry import setup_telemetry, shutdown_telemetry
 from app.routers import health, webhooks
 
 
+# Configure Logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
@@ -38,7 +37,7 @@ async def lifespan(app: FastAPI):
     Handles OpenTelemetry startup/shutdown to ensure no spans are lost.
     """
     # === STARTUP ===
-    logger.info("🚀 Starting Telemetry Middleware...")
+    logger.info("Starting Telemetry Middleware...")
     
     # Initialize OpenTelemetry
     tracer = setup_telemetry(
@@ -50,20 +49,21 @@ async def lifespan(app: FastAPI):
     # Store tracer in app state for access in routes
     app.state.tracer = tracer
     
-    # 2. Create Startup Span (Verifies connectivity immediately)
+    # Create Startup Span (Verifies connectivity immediately)
     with tracer.start_as_current_span("startup.test") as span:
         span.set_attribute("test.message", "Telemetry Middleware started successfully")
         span.set_attribute("service.name", SERVICE_NAME)
-        logger.info("📍 Created startup test span")
+        logger.info("Created startup test span")
     
-    logger.info(f"✅ Telemetry Middleware ready | Service: {SERVICE_NAME}")
+    logger.info(f"Telemetry Middleware ready | Service: {SERVICE_NAME}")
     
     yield  # Application runs here
     
     # === SHUTDOWN ===
-    logger.info("🛑 Shutting down Telemetry Middleware...")
+    logger.info("Shutting down Telemetry Middleware...")
     shutdown_telemetry()
-    logger.info("👋 Goodbye!")
+    logger.info("Goodbye!")
+
 
 tags_metadata = [
     {
@@ -76,12 +76,12 @@ tags_metadata = [
     }
 ]
 
-#FastAPI application
+# FastAPI application
 app = FastAPI(
     title="Telemetry Middleware",
-    openapi_tags=tags_metadata,
     description="Deterministic Trace Correlation Engine for Jira and GitLab unified observability",
     version=SERVICE_VERSION,
+    openapi_tags=tags_metadata,
     lifespan=lifespan
 )
 
@@ -89,7 +89,7 @@ app = FastAPI(
 # 1. Prometheus Metrics (DORA support)
 # Exposes /metrics endpoint for Prometheus scraping
 Instrumentator().instrument(app).expose(app)
-logger.info("✅ Prometheus /metrics endpoint exposed")
+logger.info("Prometheus /metrics endpoint exposed")
 
 # 2. Routers
 app.include_router(health.router, tags=["Health"])
