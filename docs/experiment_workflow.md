@@ -1,6 +1,6 @@
 # Thesis Experiment Execution Plan
 
-**Total Runs:** 6
+**Total Runs:** 10
 
 - **Control Group (Runs C1–C3):** Uses `standard` correlation. Represents the status quo (fragmented observability).
 
@@ -18,11 +18,13 @@
 
 ### Control Run Schedule
 
-| Run ID | Jira Key | Branch Name | Expected Result |
-| :-- | :-- | :-- | :-- |
-| **C1** | TE-72 | `TE-72-telemetry` | Fragmented Traces (3 separate traces) |
-| **C2** | TE-73 | `TE-73-telemetry` | Fragmented Traces (3 separate traces) |
-| **C3** | TE-74 | `TE-74-telemetry` | Fragmented Traces (3 separate traces) |
+| Run ID | Jira Key | Branch Name       | Expected Result   |
+| ------ | -------- | ----------------- | ----------------- |
+| C1     | TE-72    | `TE-72-telemetry` | Fragmented Traces |
+| C2     | TE-73    | `TE-73-telemetry` | Fragmented Traces |
+| C3     | TE-74    | `TE-74-telemetry` | Fragmented Traces |
+| C4     | TE-75    | `TE-75-telemetry` | Fragmented Traces |
+| C5     | TE-76    | `TE-76-telemetry` | Fragmented Traces |
 
 ### Control Setup Instructions
 
@@ -59,10 +61,12 @@ python3 run_thesis_experiment.py control
 ### Experimental Run Schedule
 
 | Run ID | Jira Key | Branch Name       | Expected Result                    |
-| :----- | :------- | :---------------- | :--------------------------------- |
-| **E1** | TE-80    | `TE-80-telemetry` | Unified Trace (1 continuous trace) |
-| **E2** | TE-81    | `TE-81-telemetry` | Unified Trace (1 continuous trace) |
-| **E3** | TE-82    | `TE-82-telemetry` | Unified Trace (1 continuous trace) |
+| ------ | -------- | ----------------- | ---------------------------------- |
+| E1     | TE-80    | `TE-80-telemetry` | Unified Trace (1 continuous trace) |
+| E2     | TE-81    | `TE-81-telemetry` | Unified Trace (1 continuous trace) |
+| E3     | TE-82    | `TE-82-telemetry` | Unified Trace (1 continuous trace) |
+| E4     | TE-83    | `TE-83-telemetry` | Unified Trace (1 continuous trace) |
+| E5     | TE-84    | `TE-84-telemetry` | Unified Trace (1 continuous trace) |
 
 ### Experimental Setup Instructions
 
