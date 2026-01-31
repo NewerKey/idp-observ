@@ -3,11 +3,6 @@ Deterministic Trace Correlation Engine
 
 This module implements the core thesis contribution: correlating events
 from Jira and GitLab without traditional trace context propagation.
-This deterministic approach means:
-- Events from different systems automatically correlate
-- No need to modify Jira or GitLab to pass trace context
-- Same Jira issue key → Same TraceID → Linked spans
-
 """
 
 import hashlib
@@ -23,26 +18,16 @@ logger = logging.getLogger(__name__)
 JIRA_KEY_PATTERN = re.compile(r'([a-zA-Z][a-zA-Z0-9]+-\d+)\b')
 
 
-# ============================================================
-# STANDALONE FUNCTIONS (Functional Interface)
-# ============================================================
-
 def generate_trace_id(jira_key: Optional[str]) -> str:
     """
     Generate a deterministic TraceID from a Jira issue key.
-    
     Algorithm: MD5(normalized_key) -> 32 hex chars (128-bit)
-    Fallback: Random 128-bit hex if key is None (Standard behavior)
     """
     if not jira_key:
         return format(random.getrandbits(128), '032x')
         
     try:
-        # THESIS CORE LOGIC: Normalization + Hashing
-        # 1. Strip whitespace
-        # 2. Lowercase (Robustness against human typing differences)
         normalized_key = jira_key.strip().lower()
-        
         return hashlib.md5(normalized_key.encode("utf-8"), usedforsecurity=False).hexdigest()
     except Exception as e:
         logger.error(f"Failed to generate trace ID for {jira_key}: {e}")
@@ -50,8 +35,7 @@ def generate_trace_id(jira_key: Optional[str]) -> str:
 
 
 def generate_span_id() -> str:
-    """Generate a unique SpanID for individual events."""
-    # UUID4 is 128-bit, so taking the first 16 chars for 64-bit SpanID
+    """Generate a unique SpanID for individual events (64-bit)."""
     return uuid.uuid4().hex[:16]
 
 
@@ -63,8 +47,6 @@ def extract_jira_key(payload: dict, source: str) -> Optional[str]:
     elif source == "gitlab":
         found_key = _extract_from_gitlab(payload)
     
-    # Normalize the extracted key to Uppercase for display consistency
-    # (The hash function handles the lowercase normalization for IDs internally)
     if found_key:
         return found_key.upper()
     return None
@@ -79,12 +61,10 @@ def _extract_from_jira(payload: dict) -> Optional[str]:
 
 
 def _extract_from_gitlab(payload: dict) -> Optional[str]:
-    """Extract Jira key from GitLab webhook payload in a robust way.
-    Checks: Branch names, Commit messages, MR titles, Deployment refs.
-    """
+    """Extract Jira key from GitLab webhook payload in a robust way."""
     candidates = []
     
-    # 1. Branch reference (e.g., refs/heads/feature/TEST-42-login)
+    # 1. Branch reference
     ref = payload.get("ref")
     if ref:
         candidates.append(ref)
@@ -113,13 +93,10 @@ def _extract_from_gitlab(payload: dict) -> Optional[str]:
     if isinstance(obj_attrs, dict):
         candidates.append(obj_attrs.get("title", ""))
         candidates.append(obj_attrs.get("source_branch", ""))
-        # Check nested commit in MR payload
         nested_commit = obj_attrs.get("last_commit") or obj_attrs.get("commit")
         if isinstance(nested_commit, dict):
             candidates.append(nested_commit.get("message", ""))
     
-    # Scan all candidates for the pattern
-    # We prioritize the first match found
     for text in candidates:
         if text and isinstance(text, str):
             match = JIRA_KEY_PATTERN.search(text)
@@ -129,14 +106,8 @@ def _extract_from_gitlab(payload: dict) -> Optional[str]:
     return None
 
 
-# ============================================================
-# CLASS WRAPPER (for backward compatibility)
-# ============================================================
-
 class CorrelationEngine:
-    """
-    Class wrapper for correlation functions.
-    """
+    """Class wrapper for correlation functions."""
     def __init__(self):
         self.jira_key_pattern = JIRA_KEY_PATTERN
     

@@ -67,18 +67,18 @@ def setup_telemetry(
     # 5. Set Global Provider
     trace.set_tracer_provider(provider)
     
-    logger.info("✅ OpenTelemetry initialized successfully")
+    logger.info("OpenTelemetry initialized successfully")
     return trace.get_tracer(service_name, service_version)
 
 def reset_telemetry():
     "Forces the global tracer provider to reset for testing."
     import importlib
     importlib.reload(trace)
-    logger.info("🔄 OpenTelemetry global tracer provider reset")
+    logger.info("OpenTelemetry global tracer provider reset")
 
 def shutdown_telemetry():
     """Gracefully shutdown the tracer provider."""
     provider = trace.get_tracer_provider()
     if hasattr(provider, 'shutdown'):
         provider.shutdown()
-        logger.info("🛑 OpenTelemetry shutdown complete")
+        logger.info("OpenTelemetry shutdown complete")

@@ -1,20 +1,21 @@
 """
 Span Factory - Creates OpenTelemetry spans from UnifiedEvents
-- Implements "Standard-First" Semantic Conventions
-- Adds Experimental Control Logic (Standard vs. Deterministic)
+
+This module is the bridge between the normalized data (UnifiedEvent)
+and the OpenTelemetry SDK. It handles:
+1. Deterministic Trace/Span ID injection (for the Thesis experiment).
+2. Semantic Convention mapping (Standard Git/CI/CD attributes).
 """
 
 import logging
 import os
-import uuid
 from typing import Tuple, Optional, Any, Dict
 
 # OpenTelemetry imports
-from opentelemetry import trace, context
-from opentelemetry.trace import (
-    Span, Status, StatusCode, SpanKind
-)
+from opentelemetry import trace
+from opentelemetry.trace import Span, Status, StatusCode, SpanKind
 
+# Custom Context Management for ID Injection
 from app.id_generator import current_ids
 
 # Local imports
@@ -28,200 +29,199 @@ from app.schemas.mappers import (
 
 logger = logging.getLogger(__name__)
 
+# =============================================================================
+# Global Helpers (Used by Processors)
+# =============================================================================
 
 def add_span_event(span: Span, name: str, attributes: Optional[Dict[str, Any]] = None):
-    """Adds a structured event (log) to a span."""
+    """
+    Adds a structured event (log) to a span.
+    Sanitizes attributes to ensure strings for OTel compatibility.
+    """
     if not attributes:
         attributes = {}
+    
+    # Ensure all values are strings or simple types
     safe_attributes = {k: str(v) if v is not None else "" for k, v in attributes.items()}
+    
     span.add_event(name=name, attributes=safe_attributes)
-    logger.info(f"EVENT: {name} | SpanID: {span.get_span_context().span_id:x} | {safe_attributes}")
+    
+    # Log to console for immediate visibility during experiments
+    logger.info(
+        f"EVENT: {name} | "
+        f"SpanID: {span.get_span_context().span_id:x} | "
+        f"{safe_attributes}"
+    )
 
 
-_tracer: Optional[trace.Tracer] = None
-
-def get_tracer() -> trace.Tracer:
-    """Get or create the global tracer instance."""
-    global _tracer
-    if _tracer is None:
-        _tracer = trace.get_tracer("telemetry-middleware", "1.0.0")
-    return _tracer
-
+# =============================================================================
+# Span Factory
+# =============================================================================
 
 class SpanFactory:
     """Factory for creating OpenTelemetry spans from UnifiedEvents."""
     
     def __init__(self):
-        self.tracer = get_tracer()
+        self.tracer = trace.get_tracer("telemetry-middleware", "1.0.0")
+        logger.info("SpanFactory initialized")
 
-        # Log the strategy once at startup to verify the ENV is being read
-        self.strategy = os.getenv("CORRELATION_STRATEGY", "deterministic").lower()
-        logger.info(f"🛠️ SpanFactory initialized with Strategy: {self.strategy}")
-    
+    def _get_active_strategy(self) -> str:
+        """Fetch current strategy (allows runtime switching for experiments)."""
+        return os.getenv("CORRELATION_STRATEGY", "deterministic").lower()
+
     def create_span_from_event(self, event: UnifiedEvent) -> Span:
+        """
+        Creates a span with either Deterministic or Random IDs based on strategy.
+        """
         span_name = f"{event.source.value}.{event.event_type.value}"
+        strategy = self._get_active_strategy()
         
         trace_id_int = None
         span_id_int = None
 
-        # Ensure strategy is checked correctly every time
-        active_strategy = os.getenv("CORRELATION_STRATEGY", "deterministic").lower()
-        
-        # DEBUG logging
-        logger.debug(f"🔍 Strategy: {active_strategy}, Event trace_id: {event.trace_id}, Event span_id: {event.span_id}")
-        
-        if active_strategy == "deterministic" and event.trace_id and event.span_id:
-            # EXPERIMENTAL GROUP: Use Deterministic Correlation
+        # Logic: Deterministic vs Control Group
+        if strategy == "deterministic" and event.trace_id and event.span_id:
             try:
+                # Convert hex strings to integers for OTel SDK
                 trace_id_int = int(event.trace_id, 16)
                 span_id_int = int(event.span_id, 16)
-                logger.debug(f"🔍 Converted to int - trace: {trace_id_int}, span: {span_id_int}")
+                logger.debug(f"[Deterministic] Using TraceID: {event.trace_id}")
             except (ValueError, TypeError) as e:
-                logger.error(f"❌ Failed to convert IDs: {e}")
-                trace_id_int = None
-                span_id_int = None
+                logger.error(f"ID Conversion Failed: {e}")
         else:
-            # CONTROL GROUP: Standard random behavior
-            # We explicitly pass None so DeterministicIdGenerator falls back to random
-            trace_id_int = None
-            span_id_int = None
-            logger.debug(f"🔍 Using random IDs (control group or missing Jira key)")
+            logger.debug(f"[Control] Using standard random IDs")
 
-        # Check for None explicitly, not truthy value
+        # Inject IDs into the custom ContextVar (current_ids)
+        # This overrides the default IdGenerator in the TracerProvider
         token = None
         if trace_id_int is not None and span_id_int is not None:
             token = current_ids.set((trace_id_int, span_id_int))
-            logger.debug(f"✅ Set deterministic IDs in context")
-        else:
-            logger.debug(f"⚠️ NOT setting context (will use random IDs)")
         
         try:
+            # Start the span
+            # Note: We must explicitly set start_time to preserve the original event time
             span = self.tracer.start_span(
                 name=span_name,
                 kind=SpanKind.SERVER,
                 start_time=int(event.timestamp.timestamp() * 1e9) if event.timestamp else None,
             )
             
-            # DEBUG: Log actual Trace ID created
-            actual_trace_id = format(span.get_span_context().trace_id, '032x')
-            logger.debug(f"🔍 Created span with Trace ID: {actual_trace_id}")
-            
             self._apply_semantic_conventions(span, event)
             return span
+            
         finally:
+            # CRITICAL: Clean up context to prevent ID leakage to subsequent requests
             if token:
                 current_ids.reset(token)
-    
+
     def _apply_semantic_conventions(self, span: Span, event: UnifiedEvent) -> None:
         """
-        Maps UnifiedEvent to OpenTelemetry Attributes.
-        Strategy: Standard Conventions > Custom Workflow Attributes
+        Maps UnifiedEvent fields to OpenTelemetry Semantic Conventions.
+        Prioritizes standard names (git.*, cicd.*), falls back to custom (workflow.*).
         """
-        
-        # === A. CORE IDENTITY ===
-        # Use standard service.namespace for Project grouping
+        # 1. Identity & Routing
         if event.project:
             span.set_attribute("service.namespace", event.project)
-        
-        # === B. GIT SEMANTIC CONVENTIONS (git.*) ===
+        if event.user:
+            span.set_attribute("enduser.id", event.user)
+
+        # 2. Git Attributes
         if event.commit_sha:
             span.set_attribute("git.commit.sha", event.commit_sha)
             span.set_attribute("git.commit.short", event.commit_sha[:8])
-            
         if event.ref:
             span.set_attribute("git.ref.name", event.ref)
-            # Helper logic to extract friendly branch names
-            if event.ref.startswith("refs/heads/"):
+            if "refs/heads/" in event.ref:
                 span.set_attribute("git.branch", event.ref.replace("refs/heads/", ""))
-            elif event.ref.startswith("refs/tags/"):
+            elif "refs/tags/" in event.ref:
                 span.set_attribute("git.tag", event.ref.replace("refs/tags/", ""))
-            
-        # === C. CI/CD SEMANTIC CONVENTIONS (cicd.*) ===
+
+        # 3. CI/CD & Status
         if event.pipeline_id:
             span.set_attribute("cicd.pipeline.run.id", str(event.pipeline_id))
-        
         if event.environment:
             span.set_attribute("deployment.environment", event.environment)
-            
-        # Map Status to Standard Result & OTel Status Code
-        # This ensures red/green visualization in backends
+        
+        # Map status to OTel Status Code (Green/Red visualization)
         if event.status:
-            normalized_status = event.status.lower()
-            if normalized_status in ["success", "done", "passed"]:
+            status_lower = event.status.lower()
+            if status_lower in ["success", "done", "passed"]:
                 span.set_attribute("cicd.pipeline.result", "success")
                 span.set_status(Status(StatusCode.OK))
-            elif normalized_status in ["failed", "canceled", "error"]:
+            elif status_lower in ["failed", "canceled", "error"]:
                 span.set_attribute("cicd.pipeline.result", "failure")
                 span.set_status(Status(StatusCode.ERROR))
-            
-        # === D. CUSTOM BUSINESS CONTEXT (workflow.*) ===
-        # Attributes that have no standard equivalent yet
+
+        # 4. Custom Workflow Attributes (Thesis specific)
+        span.set_attribute("workflow.event_type", event.event_type.value)
+        span.set_attribute("workflow.source", event.source.value)
+        
         if event.jira_key:
             span.set_attribute("workflow.jira_key", event.jira_key)
         
-        span.set_attribute("workflow.event_type", event.event_type.value)
-        span.set_attribute("workflow.source", event.source.value)
-        span.set_attribute("workflow.status", event.status or "unknown")
-        
-        if event.previous_status:
-            span.set_attribute("workflow.previous_status", event.previous_status)
-        
-        if event.user:
-            span.set_attribute("enduser.id", event.user)  # Standard
-            span.set_attribute("workflow.user", event.user) # Custom redundancy
-    
     def end_span_success(self, span: Span) -> None:
         """End span with success status."""
         span.set_status(Status(StatusCode.OK))
         span.end()
-        logger.debug("Span ended successfully")
     
     def end_span_error(self, span: Span, error: Exception) -> None:
         """End span with error status."""
         span.set_status(Status(StatusCode.ERROR, str(error)))
         span.record_exception(error)
         span.end()
-        logger.debug(f"Span ended with error: {error}")
     
     def _map_gitlab_payload(self, payload: dict) -> Optional[UnifiedEvent]:
-        """Map GitLab webhook payload to UnifiedEvent."""
+        """Dispatch GitLab payloads to specific mappers."""
         object_kind = payload.get("object_kind", "")
+        
         if object_kind == "push":
             return map_gitlab_push_event(payload)
         elif object_kind == "pipeline":
             return map_gitlab_pipeline_event(payload)
         elif object_kind == "deployment":
             return map_gitlab_deployment_event(payload)
-        else:
-            logger.warning(f"Unknown GitLab object_kind: {object_kind}, trying push mapper")
-            return map_gitlab_push_event(payload)
+        
+        logger.warning(f"Unknown GitLab object_kind: '{object_kind}', defaulting to push mapper")
+        return map_gitlab_push_event(payload)
     
     def create_span_from_webhook(self, source: str, payload: dict) -> Tuple[Optional[Span], Optional[UnifiedEvent]]:
-        """Create span from webhook payload."""
+        """
+        Main Entry Point: Parses webhook -> Maps to Event -> Creates Span.
+        """
         event: Optional[UnifiedEvent] = None
         
-        if source == "jira":
-            event = map_jira_event(payload)
-        elif source == "gitlab":
-            event = self._map_gitlab_payload(payload)
-        else:
-            raise ValueError(f"Unknown source: {source}")
-        
-        if event is None or not event.jira_key:
-            logger.info(f"🚫 Dropping {source} event: No Jira key found. Processing halted.")
+        try:
+            if source == "jira":
+                event = map_jira_event(payload)
+            elif source == "gitlab":
+                event = self._map_gitlab_payload(payload)
+            else:
+                raise ValueError(f"Unknown source: {source}")
+        except Exception as e:
+            logger.error(f"Mapping failed for {source}: {e}")
             return None, None
         
+        # Filter: Only process events with Jira Keys (Thesis Requirement)
+        if event is None or not event.jira_key:
+            logger.info(f"Dropping {source} event: No Jira key found. Processing halted.")
+            return None, None
+        
+        # Create the OpenTelemetry Span
         span = self.create_span_from_event(event)
         
-        # Add high-level events for debugging trace flow
-        add_span_event(span, "event.mapped", {"event.type": event.event_type.value})
+        # Log correlation success for debugging
         add_span_event(span, "correlation.success", {
             "jira.key": event.jira_key, 
-            "strategy": os.getenv("CORRELATION_STRATEGY", "unknown")
+            "strategy": self._get_active_strategy(),
+            "trace_id": event.trace_id[:8] + "..."
         })  
             
         return span, event
 
+
+# =============================================================================
+# Singleton Accessor
+# =============================================================================
 
 _span_factory: Optional[SpanFactory] = None
 
@@ -230,10 +230,4 @@ def get_span_factory() -> SpanFactory:
     global _span_factory
     if _span_factory is None:
         _span_factory = SpanFactory()
-        logger.info("SpanFactory initialized")
     return _span_factory
-
-def reset_span_factory() -> None:
-    """Reset the global SpanFactory instance (for testing)."""
-    global _span_factory
-    _span_factory = None

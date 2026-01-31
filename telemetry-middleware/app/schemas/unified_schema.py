@@ -4,7 +4,6 @@ Unified Signal Schema
 Defines the standardized event structure that normalizes webhooks
 from Jira and GitLab into a consistent format suitable for
 OpenTelemetry export.
-
 """
 
 from dataclasses import dataclass, field
@@ -16,9 +15,7 @@ from typing import Optional, Dict, Any
 class EventType(str, Enum):
     """
     Enumeration of workflow event types.
-    
-    These represent the key stages in a software delivery workflow
-    that we track for DORA metrics calculation.
+    Represents key stages in the software delivery workflow (DORA metrics).
     """
     # Jira Events
     ISSUE_CREATED = "issue.created"
@@ -29,11 +26,9 @@ class EventType(str, Enum):
     BRANCH_CREATED = "branch.created"
     COMMIT_PUSHED = "commit.pushed"
     
-    # CI/CD Events
+    # CI/CD & Deployment Events
     PIPELINE_STARTED = "pipeline.started"
     PIPELINE_COMPLETED = "pipeline.completed"
-    
-    # Deployment Events
     DEPLOYMENT_STARTED = "deployment.started"
     DEPLOYMENT_COMPLETED = "deployment.completed"
 
@@ -44,30 +39,15 @@ class EventSource(str, Enum):
     GITLAB = "gitlab"
 
 
-def _utc_now() -> datetime:
-    """Return current UTC time as timezone-aware datetime."""
-    return datetime.now(timezone.utc)
-
-
 @dataclass
 class UnifiedEvent:
     """
     Unified Signal Schema for workflow events.
     
-    This schema normalizes events from Jira and GitLab into a 
-    consistent structure. Each UnifiedEvent maps to an OpenTelemetry
-    span when exported.
-    
-    Attributes:
-        trace_id: Deterministic ID linking related events (MD5 of Jira key)
-        span_id: Unique identifier for this specific event
-        event_type: The type of workflow event
-        source: Origin system (Jira or GitLab)
-        timestamp: When the event occurred
-        jira_key: The Jira issue key for correlation
-        ...
+    Normalizes events from Jira and GitLab into a consistent structure. 
+    Each UnifiedEvent maps to an OpenTelemetry span when exported.
     """
-    # === Correlation Fields (OpenTelemetry compatible) ===
+    # === Core Correlation Fields ===
     trace_id: str
     span_id: str
     event_type: EventType
@@ -79,7 +59,10 @@ class UnifiedEvent:
     parent_span_id: Optional[str] = None
     
     # === Metadata ===
-    received_at: datetime = field(default_factory=_utc_now)
+    # Use lambda for simple timezone-aware factory
+    received_at: datetime = field(
+        default_factory=lambda: datetime.now(timezone.utc)
+    )
     project: str = ""
     user: str = ""
     
@@ -91,11 +74,17 @@ class UnifiedEvent:
     commit_sha: Optional[str] = None
     pipeline_id: Optional[str] = None
     
-    # === Debugging ===
+    # === Debugging (Excluded from standard serialization) ===
     raw_payload: Dict[str, Any] = field(default_factory=dict)
     
     def to_dict(self) -> Dict[str, Any]:
-        """Convert to dictionary for JSON serialization."""
+        """
+        Convert to dictionary for JSON serialization.
+        Explicitly handles datetime formatting and excludes raw_payload.
+        """
+        def _fmt(dt: Optional[datetime]) -> Optional[str]:
+            return dt.isoformat() if dt else None
+
         return {
             "trace_id": self.trace_id,
             "span_id": self.span_id,
@@ -103,8 +92,8 @@ class UnifiedEvent:
             "event_type": self.event_type.value,
             "source": self.source.value,
             "jira_key": self.jira_key,
-            "timestamp": self.timestamp.isoformat() if self.timestamp else None,
-            "received_at": self.received_at.isoformat() if self.received_at else None,
+            "timestamp": _fmt(self.timestamp),
+            "received_at": _fmt(self.received_at),
             "project": self.project,
             "user": self.user,
             "environment": self.environment,
@@ -118,9 +107,8 @@ class UnifiedEvent:
     def to_otel_attributes(self) -> Dict[str, str]:
         """
         Convert to OpenTelemetry span attributes.
-        
-        Returns dict suitable for span.set_attributes()
         """
+        # Base attributes that always exist
         attrs = {
             "workflow.jira_key": self.jira_key or "",
             "workflow.event_type": self.event_type.value,
@@ -128,14 +116,20 @@ class UnifiedEvent:
             "workflow.project": self.project,
             "workflow.user": self.user,
         }
-        if self.status:
-            attrs["workflow.status"] = self.status
-        if self.environment:
-            attrs["workflow.environment"] = self.environment
-        if self.ref:
-            attrs["git.ref"] = self.ref
-        if self.commit_sha:
-            attrs["git.commit.sha"] = self.commit_sha
-        if self.pipeline_id:
-            attrs["cicd.pipeline.id"] = self.pipeline_id
+
+        # Optional attribute mapping
+        # (Internal Field -> OpenTelemetry Attribute Name)
+        optional_mappings = {
+            "status": "workflow.status",
+            "environment": "workflow.environment",
+            "ref": "git.ref",
+            "commit_sha": "git.commit.sha",
+            "pipeline_id": "cicd.pipeline.id",
+        }
+
+        for field_name, otel_key in optional_mappings.items():
+            value = getattr(self, field_name)
+            if value:
+                attrs[otel_key] = str(value)
+
         return attrs
