@@ -13,11 +13,10 @@ from datetime import datetime, timezone, timedelta
 # =============================================================================
 MIDDLEWARE_URL = "https://exodermal-lakita-covertly.ngrok-free.dev"
 
-# HEADERS (Required for Ngrok Free Tier)
 HEADERS = {
     "Content-Type": "application/json",
     "ngrok-skip-browser-warning": "true",
-    "User-Agent": "Thesis-Experiment-Script/1.2"
+    "User-Agent": "Thesis-Experiment-Script/1.5"
 }
 
 # =============================================================================
@@ -25,7 +24,6 @@ HEADERS = {
 # =============================================================================
 
 def get_current_strategy():
-    """Reads the current strategy from the .env file."""
     try:
         with open(".env", "r") as f:
             content = f.read()
@@ -37,21 +35,16 @@ def get_current_strategy():
     return None
 
 def update_environment_and_restart(target_strategy):
-    """Checks if restart is needed. If so, updates .env and restarts Docker."""
     current_strategy = get_current_strategy()
-    
     if current_strategy == target_strategy:
         print(f"\nConfiguration already set to '{target_strategy}'. Skipping restart.")
         return
 
     print(f"\nCONFIGURATION CHANGE: '{current_strategy}' -> '{target_strategy}'")
-    
-    # Update .env file
     new_lines = []
     try:
         with open(".env", "r") as f:
             lines = f.readlines()
-        
         found = False
         for line in lines:
             if line.startswith("CORRELATION_STRATEGY="):
@@ -59,42 +52,30 @@ def update_environment_and_restart(target_strategy):
                 found = True
             else:
                 new_lines.append(line)
-        
         if not found:
             new_lines.append(f"\nCORRELATION_STRATEGY={target_strategy}\n")
-            
         with open(".env", "w") as f:
             f.writelines(new_lines)
-        print("   Updated .env file.")
-        
     except FileNotFoundError:
-        print("Error: .env file not found.")
         sys.exit(1)
 
-    # Restart Middleware Container
-    print("Restarting middleware container to apply changes...")
-    subprocess.run(
-        ["docker", "compose", "-f", "docker-compose.full.yaml", "up", "-d", "middleware"],
-        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE
-    )
-
+    print("Restarting middleware container...")
+    subprocess.run(["docker", "compose", "-f", "docker-compose.full.yaml", "up", "-d", "middleware"],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     print("Waiting 10s for container to stabilize...")
     time.sleep(10) 
 
 def generate_iso_time(base_time, offset_minutes=0):
-    """Standard ISO 8601 for Jira/GitLab Push"""
     dt = base_time + timedelta(minutes=offset_minutes)
     return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 def generate_gitlab_deploy_time(base_time, offset_minutes=0):
-    """Specific format for GitLab Deployment"""
     dt = base_time + timedelta(minutes=offset_minutes)
     return dt.strftime("%Y-%m-%d %H:%M:%S +0000")
 
 def send_step(step_name, endpoint, payload, description_time):
-    """Interactive sender that prints real-time server responses."""
     print(f"\n[STEP] {step_name}")
-    print(f"   Timestamp in Payload: {description_time}")
+    print(f"   Payload Time: {description_time}")
     input(f"   Press Enter to send...")
     
     try:
@@ -104,11 +85,7 @@ def send_step(step_name, endpoint, payload, description_time):
         
         if r.status_code in [200, 201, 202]:
             print(f"   SUCCESS ({r.status_code}) - {duration:.0f}ms")
-            try:
-                # Try to print formatted JSON response if needed, otherwise just OK
-                print(f"   Response: OK")
-            except:
-                print(f"   Response: {r.text}")
+            # print(f"   Response: OK") 
         else:
             print(f"   FAILED ({r.status_code})")
             print(f"   Response: {r.text}")
@@ -125,25 +102,36 @@ def run_workflow(run_id, jira_key, group_strategy):
     print(f"STARTING RUN {run_id} ({group_strategy.upper()}) | Key: {jira_key}")
     print(f"=======================================================")
     
-    # STRATEGY: Shift the "simulation" to the past so Jaeger shows it immediately.
-    # Start time = 15 minutes ago.
+    # "Time Travel" Base Time: 15 minutes ago
     base_time = datetime.now(timezone.utc) - timedelta(minutes=15)
 
-    # SIMULATION TIMING (3 Minutes per step)
-    t_start = 0   # Jira Create (-15 mins ago)
-    t_commit = 3  # GitLab Push (-12 mins ago)
-    t_build = 6   # Pipeline    (-9 mins ago)
-    t_deploy = 9  # Deployment  (-6 mins ago)
-    t_done = 12   # Jira Done   (-3 mins ago)
+    # TIMELINE
+    t_start = 0   # Jira Create
+    t_commit = 3  # Push to Feature Branch (Lead Time Start)
+    t_merge = 5   # MR Merge (Implicit)
+    t_build = 6   # Main Pipeline Start
+    t_deploy = 9  # Main Pipeline Deploy (Lead Time End)
+    t_done = 12   # Jira Done
     
-    # Generate Strings
+    # Timestamps
     start_ts = generate_iso_time(base_time, t_start)
     commit_ts = generate_iso_time(base_time, t_commit) 
-    deploy_ts_str = generate_gitlab_deploy_time(base_time, t_deploy)
+    pipeline_ts = generate_iso_time(base_time, t_build)
+    deploy_start_ts = generate_gitlab_deploy_time(base_time, t_build) # Deploy job starts inside pipeline
+    deploy_end_ts = generate_gitlab_deploy_time(base_time, t_deploy)
     done_ts = generate_iso_time(base_time, t_done)
     
-    # Expected Lead Time: 9 - 3 = 6 minutes (360 seconds)
     expected_ltc = (t_deploy - t_commit) * 60.0
+    
+    # Data Simulation
+    feature_branch = f"{jira_key}-telemetry"
+    feature_ref = f"refs/heads/{feature_branch}"
+    main_ref = "refs/heads/main"
+    
+    # The Merge Commit SHA on Main
+    merge_commit_sha = "e856cae47faf2f109bf63702e381345b2ededacd"
+    # The Merge Commit Message (CRITICAL: Contains Jira Key for linking)
+    merge_message = f"Merge branch '{feature_branch}' into 'main'\n\nCloses {jira_key}"
 
     # ---------------------------------------------------------
     # STEP 1: Jira Issue Created
@@ -154,8 +142,7 @@ def run_workflow(run_id, jira_key, group_strategy):
         "issue_event_type_name": "issue_created",
         "user": {"displayName": "Researcher", "accountId": "thesis_admin", "active": True},
         "issue": {
-            "id": "10587",
-            "key": jira_key, 
+            "id": "10587", "key": jira_key, 
             "fields": {
                 "summary": f"Thesis Experiment {run_id}",
                 "status": {"name": "To Do", "id": "10033", "statusCategory": {"key": "new", "name": "To Do"}},
@@ -168,17 +155,14 @@ def run_workflow(run_id, jira_key, group_strategy):
     send_step("1. Jira Issue Created", "/webhooks/jira", step_1_payload, start_ts)
 
     # ---------------------------------------------------------
-    # STEP 2: GitLab Push
+    # STEP 2: GitLab Push (Feature Branch)
     # ---------------------------------------------------------
-    branch_name = f"{jira_key}-telemetry"
-    branch_ref = f"refs/heads/{branch_name}"
-    
     step_2_payload = {
         "object_kind": "push",
         "event_name": "push",
         "before": "0000000000000000000000000000000000000000",
         "after": "0207128ffa6e4dc983047bda233765bd76385e35",
-        "ref": branch_ref,
+        "ref": feature_ref, # Feature Branch
         "project": {
             "id": 74187743,
             "name": "idp-Observ",
@@ -197,39 +181,99 @@ def run_workflow(run_id, jira_key, group_strategy):
         "user_name": "Researcher",
         "total_commits_count": 1
     }
-    send_step("2. GitLab Push", "/webhooks/gitlab", step_2_payload, commit_ts)
+    send_step("2. GitLab Push (Feature Branch)", "/webhooks/gitlab", step_2_payload, commit_ts)
 
     # ---------------------------------------------------------
-    # STEP 3: GitLab Pipeline
+    # STEP 3a: GitLab Pipeline STARTED (Main Branch)
     # ---------------------------------------------------------
-    pipeline_id = int(time.time())
-    step_3_payload = {
-        "object_kind": "pipeline",
-        "object_attributes": {
-            "id": pipeline_id,
-            "ref": branch_ref,
-            "status": "success",
-            "created_at": generate_iso_time(base_time, t_build),
-            "sha": "6ba7dfb6148d12966ed63dd10d84cf67e240bab6"
-        },
-        "project": {"id": 74187743, "name": "idp-Observ"},
-        "user": {"name": "Researcher", "username": "Researcher"}
+    # Matches your CI Stages: build, test, deploy
+    pipeline_id = 2259026417
+    step_3a_payload = {
+      "object_kind": "pipeline",
+      "object_attributes": {
+        "id": pipeline_id,
+        "ref": "main", # Now running on MAIN
+        "sha": merge_commit_sha,
+        "status": "running",
+        "created_at": pipeline_ts,
+        "stages": ["build", "test", "deploy"]
+      },
+      "project": {"id": 74187743, "name": "idp-Observ", "path_with_namespace": "experimental4520136/idp-observ"},
+      "user": {"name": "Yvette Nartey", "username": "NewerKey"},
+      "commit": {
+        "id": merge_commit_sha,
+        "message": merge_message, # Contains TE-XX
+        "timestamp": pipeline_ts,
+        "author": {"name": "Yvette Nartey"}
+      },
+      "builds": [
+        {"id": 101, "stage": "build", "name": "build-job", "status": "running", "created_at": pipeline_ts},
+        {"id": 102, "stage": "test", "name": "test-middleware", "status": "created", "created_at": pipeline_ts},
+        {"id": 103, "stage": "deploy", "name": "deploy-prod", "status": "created", "created_at": pipeline_ts}
+      ]
     }
-    send_step("3. GitLab Pipeline", "/webhooks/gitlab", step_3_payload, generate_iso_time(base_time, t_build))
+    send_step("3a. Pipeline STARTED (on Main)", "/webhooks/gitlab", step_3a_payload, pipeline_ts)
 
     # ---------------------------------------------------------
-    # STEP 4: GitLab Deployment
+    # STEP 3b: GitLab Pipeline COMPLETED (Main Branch)
     # ---------------------------------------------------------
-    step_4_payload = {
-        "object_kind": "deployment",
+    pipeline_finish_ts = generate_iso_time(base_time, t_deploy)
+    
+    step_3b_payload = {
+      "object_kind": "pipeline",
+      "object_attributes": {
+        "id": pipeline_id,
+        "ref": "main",
+        "sha": merge_commit_sha,
         "status": "success",
-        "status_changed_at": deploy_ts_str,
+        "created_at": pipeline_ts,
+        "finished_at": pipeline_finish_ts,
+        "stages": ["build", "test", "deploy"]
+      },
+      "project": {"id": 74187743, "name": "idp-Observ", "path_with_namespace": "experimental4520136/idp-observ"},
+      "user": {"name": "Yvette Nartey", "username": "NewerKey"},
+      "commit": {
+        "id": merge_commit_sha,
+        "message": merge_message,
+        "timestamp": pipeline_ts,
+        "author": {"name": "Yvette Nartey"}
+      },
+      "builds": [
+        {"id": 101, "stage": "build", "name": "build-job", "status": "success", "finished_at": pipeline_finish_ts},
+        {"id": 102, "stage": "test", "name": "test-middleware", "status": "success", "finished_at": pipeline_finish_ts},
+        # Crucial: deploy-prod job was successful
+        {"id": 103, "stage": "deploy", "name": "deploy-prod", "status": "success", "finished_at": pipeline_finish_ts}
+      ]
+    }
+    send_step("3b. Pipeline COMPLETED (on Main)", "/webhooks/gitlab", step_3b_payload, pipeline_finish_ts)
+
+    # ---------------------------------------------------------
+    # STEP 4a: Deployment STARTED
+    # ---------------------------------------------------------
+    step_4a_payload = {
+        "object_kind": "deployment",
+        "status": "running",
+        "status_changed_at": deploy_start_ts,
         "environment": "production",
-        "commit_title": f"Merge branch '{branch_name}' into 'main'",
+        "commit_title": merge_message, # Matches Step 3 Commit
         "ref": "main",
         "project": {"id": 74187743, "name": "idp-Observ"}
     }
-    send_step("4. GitLab Deployment", "/webhooks/gitlab", step_4_payload, deploy_ts_str)
+    send_step("4a. Deployment STARTED", "/webhooks/gitlab", step_4a_payload, deploy_start_ts)
+
+    # ---------------------------------------------------------
+    # STEP 4b: Deployment SUCCESS
+    # ---------------------------------------------------------
+    step_4b_payload = {
+        "object_kind": "deployment",
+        "status": "success",
+        "status_changed_at": deploy_end_ts,
+        "environment": "production",
+        "commit_title": merge_message,
+        "ref": "main",
+        "project": {"id": 74187743, "name": "idp-Observ"}
+    }
+    send_step("4b. Deployment SUCCESS", "/webhooks/gitlab", step_4b_payload, deploy_end_ts)
 
     # ---------------------------------------------------------
     # STEP 5: Jira Done
@@ -261,14 +305,10 @@ def run_workflow(run_id, jira_key, group_strategy):
     send_step("5. Jira Issue Done", "/webhooks/jira", step_5_payload, done_ts)
     
     # ---------------------------------------------------------
-    # REPORT GENERATION
+    # REPORT
     # ---------------------------------------------------------
+    root_span_text = f'"{jira_key} (JIRA)"' if group_strategy == 'deterministic' else '"N/A - Fragmented"'
     
-    if group_strategy == 'deterministic':
-        root_span_text = f'"{jira_key} (JIRA)"'
-    else:
-        root_span_text = '"N/A - Fragmented"'
-
     print(f"\n=======================================================")
     print(f"Run {run_id} Completed.")
     print(f"=======================================================")
@@ -279,37 +319,14 @@ def run_workflow(run_id, jira_key, group_strategy):
     print(f"execution_date: {datetime.now().strftime('%Y-%m-%d')}")
     print(f"start_time: \"{start_ts}\"")
     print(f"end_time: \"{done_ts}\"")
-    print(f"duration_min: 12")
     print(f"\n# Jaeger Results")
-    print(f"traces_count: ___")
-    print(f"spans_total: ___")
     print(f"root_span: {root_span_text}")
-    
     print(f"\n# Prometheus Results")
     if group_strategy == 'deterministic':
         print(f"ltc_seconds: {expected_ltc}")
-        print(f"ltc_calculated: true")
     else:
         print(f"ltc_seconds: NaN")
-        print(f"ltc_calculated: false")
-    print(f"df_count: 1")
-
-    print(f"\n# Workflow Metadata")
-    print(f"branch_name: \"{branch_name}\"")
-    print(f"commit_message: \"[{jira_key}] Implement core logic\"")
-    print(f"deployment_method: \"webhook simulation\"")
-    print(f"jira_transitions: \"To Do → In Progress → Done\"")
-    
-    print(f"\n# Evidence Files")
-    print(f"jaeger_screenshot: \"jaeger-{jira_key}-traces.png\"")
-    print(f"prometheus_screenshot: \"prometheus-{jira_key}-ltc.png\"")
-    print(f"grafana_screenshot: \"grafana-{jira_key}-dashboard.png\"")
-    
     print(f"--------------------------------------------------\n")
-
-# =============================================================================
-# 3. MAIN ENTRY POINT
-# =============================================================================
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -318,31 +335,18 @@ if __name__ == "__main__":
 
     if args.group == "control":
         strategy_name = "standard"
-        runs = [
-            ("C1", "TE-72"), 
-            ("C2", "TE-73"), 
-            ("C3", "TE-74"),
-            ("C4", "TE-75"),
-            ("C5", "TE-76")
-        ]
+        runs = [("C1", "TE-72"), ("C2", "TE-73"), ("C3", "TE-74"), ("C4", "TE-75"), ("C5", "TE-76")]
     else:
         strategy_name = "deterministic"
-        runs = [
-            ("E1", "TE-80"), 
-            ("E2", "TE-81"), 
-            ("E3", "TE-82"),
-            ("E4", "TE-83"),
-            ("E5", "TE-84")
-        ]
+        runs = [("E1", "TE-80"), ("E2", "TE-81"), ("E3", "TE-82"), ("E4", "TE-83"), ("E5", "TE-84")]
 
-    # 1. Automatic Strategy Switch & Restart
     update_environment_and_restart(strategy_name)
 
     print(f"STARTING {args.group.upper()} EXPERIMENT ({len(runs)} Runs)")
-    print("INTERACTIVE MODE: Timestamps are backdated (-15m) for instant Jaeger visibility.")
+    print("INTERACTIVE MODE: Timestamps backdated (-15m).")
     input("Press Enter to begin the first run...")
 
     for run_id, key in runs:
         run_workflow(run_id, key, strategy_name)
         if run_id != runs[-1][0]:
-            input(f"Run {run_id} done. Capture evidence. Press Enter for next...")
+            input(f"Run {run_id} done. Press Enter for next...")
