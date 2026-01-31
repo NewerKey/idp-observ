@@ -34,12 +34,10 @@
 docker compose -f docker-compose.full.yaml down
 ```
 
-- Update `.env` file: Set `CORRELATION_STRATEGY=standard`
-
 - Start the stack:
 
 ```bash
-docker-compose -f docker-compose.full.yaml up -d
+docker-compose -f docker-compose.full.yaml up --build
 ```
 
 - Execute Script:
@@ -76,12 +74,10 @@ python3 run_thesis_experiment.py control
 docker compose -f docker-compose.full.yaml  down
 ```
 
-- Update `.env` file: Set `CORRELATION_STRATEGY=deterministic`
-
 - Start the stack:
 
 ```bash
-docker-compose -f docker-compose.full.yaml up -d
+docker-compose -f docker-compose.full.yaml up --build
 ```
 
 - Execute Script:
