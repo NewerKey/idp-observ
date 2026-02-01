@@ -10,15 +10,19 @@ fi
 
 echo "Changing CORRELATION_STRATEGY to: $STRATEGY"
 
-# Update the .env file (replaces the line regardless of current value)
+# Update the .env file (cross-platform compatible)
 if [[ "$OSTYPE" == "darwin"* ]]; then
   sed -i '' "s/^CORRELATION_STRATEGY=.*/CORRELATION_STRATEGY=$STRATEGY/" .env
 else
   sed -i "s/^CORRELATION_STRATEGY=.*/CORRELATION_STRATEGY=$STRATEGY/" .env
 fi
 
-# Restart only the middleware to apply changes
-docker compose -f docker-compose.full.yaml up -d middleware
+echo "Stopping entire stack to clean up..."
+docker compose -f docker-compose.full.yaml down
+
+# Rebuild and Start Observability Stack
+echo "Rebuilding and starting the entire stack..."
+docker compose -f docker-compose.full.yaml up --build -d
 
 # Verify
 echo -n "Current strategy in container: "

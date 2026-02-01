@@ -16,7 +16,7 @@ build-job:
     - mkdir -p dist
     # Simulate compiling binary or packaging the applicaton
     - echo "Middleware Binary v$VERSION - Built at $(date)" > dist/app_v$VERSION.bin
-    - echo "✅ Build complete."
+    - echo "Build complete."
   artifacts:
     # Stores the file in GitLab's Artifact Repositoty
     paths:
@@ -32,7 +32,7 @@ test-middleware:
   script:
     - echo "🧪 Running syntax checks..."
     - python -m compileall telemetry-middleware
-    - echo "✅ Tests passed for version $VERSION"
+    - echo "Tests passed for version $VERSION"
 
 # 3) Deploy Stage: Promote to Registry
 # Simulates deployment by releasing the artifact to the production environment
@@ -42,11 +42,11 @@ deploy-prod:
   dependencies:
     - build-job
   script:
-    - echo "🚀 Promoting artifact to Production..."
+    - echo "Promoting artifact to Production..."
     # Verify the artifact was successfully passed from the build stage
     - ls -l dist/app_v$VERSION.bin
-    - echo "✅ Artifact verification successful."
-    - echo "✅ Deployment to Internal Registry complete."
+    - echo "Artifact verification successful."
+    - echo "Deployment to Internal Registry complete."
   environment:
     # CRITICAL: The 'name' must be 'production' for middleware to detect it.
     name: production
