@@ -1,6 +1,6 @@
-# Thesis Experiment Execution Plan
+# Thesis Experiment Execution Plan - Using Script
 
-**Total Runs:** 10
+**Total Runs:** 6
 
 - **Control Group (Runs C1–C3):** Uses `standard` correlation. Represents the status quo (fragmented observability).
 
