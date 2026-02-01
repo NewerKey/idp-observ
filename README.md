@@ -83,11 +83,11 @@ This launches the middleware, jaeger, grafana, ngrok, prometheus and Backstage
 
 ### Verify Installation
 
-- Middleware:
-- Jaeger UI:
-- Backtage IDP:
-- Grafana:
-- Prometheus:
+- [Middleware](http://localhost:8000/docs#/)
+- [Jaeger UI](http://localhost:16686/)
+- [Backtage IDP](http://localhost:7007/)
+- [Grafana](http://localhost:3100/)
+- [Prometheus](http://localhost:9090/targets)
 
 ## Testing
 
