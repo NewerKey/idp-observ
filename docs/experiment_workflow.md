@@ -26,7 +26,7 @@
 
 ### Control Setup Instructions
 
-- Execute Script:
+Before every run, execute Script:
 
 ```bash
 ./switch_experiment.sh standard
