@@ -4,7 +4,7 @@
 
 By: Yvette Nuerkie Nartey
 
-This project implements a Unified Signal Architecture for modern DevOps toolchains. It solves the "severed trace" problem by using **Deterministic Trace Correlation** to link asynchronous events from Jira and GitLab into a single, cohesive OpenTelemetry trace without requiring header propagation.
+This project implements a Unified Signal Architecture for modern DevOps toolchains. It solves the "severed trace" problem by using **Deterministic Trace Correlation** to link asynchronous events from Jira and GitLab into a single, cohesive OpenTelemetry trace without requiring headers.
 
 ## System Architecture
 
