@@ -21,7 +21,7 @@
 | Run ID | Jira Key | Branch Name          | Expected Result   |
 | ------ | -------- | -------------------- | ----------------- |
 | C1     | TE-78    | `TE-78-C1ControlRun` | Fragmented Traces |
-| C2     | TE-79    | `TE-79-C2ControlRun` | Fragmented Traces |
+| C2     | TE-82    | `TE-82-C2ControlRun` | Fragmented Traces |
 | C3     | TE-80    | `TE-80-C3ControlRun` | Fragmented Traces |
 
 ### Control Setup Instructions
