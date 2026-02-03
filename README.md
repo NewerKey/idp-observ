@@ -2,7 +2,7 @@
 
 ![Status](https://img.shields.io/badge/status-active-success) ![Python](https://img.shields.io/badge/Python-3.11%2B-blue) ![Docker](https://img.shields.io/badge/Docker-Compose-orange) ![Thesis](https://img.shields.io/badge/Type-Thesis%20Project-purple)
 
-By: Yvette Nuerkie Nartey
+By: Yvette Nartey
 
 This project implements a Unified Signal Architecture for modern DevOps toolchains. It solves the "severed trace" problem by using **Deterministic Trace Correlation** to link asynchronous events from Jira and GitLab into a single, cohesive OpenTelemetry trace without requiring headers.
 
