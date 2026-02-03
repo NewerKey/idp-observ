@@ -22,23 +22,11 @@
 | ------ | -------- | -------------------- | ----------------- |
 | C1     | TE-78    | `TE-78-C1ControlRun` | Fragmented Traces |
 | C2     | TE-82    | `TE-82-C2ControlRun` | Fragmented Traces |
-| C3     | TE-80    | `TE-80-C3ControlRun` | Fragmented Traces |
+| C3     | TE-83    | `TE-83-C3ControlRun` | Fragmented Traces |
 
 ### Control Setup Instructions
 
-- 1. Stop the current stack:
-
-```bash
-docker compose -f docker-compose.full.yaml down
-```
-
-- Start the stack:
-
-```bash
-docker-compose -f docker-compose.full.yaml up --build
-```
-
-- Execute Script:
+Before every run, execute Script:
 
 ```bash
 ./switch_experiment.sh standard
