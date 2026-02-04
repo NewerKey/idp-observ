@@ -46,25 +46,13 @@ Before every run, execute Script:
 
 | Run ID | Jira Key | Branch Name | Expected Result |
 | --- | --- | --- | --- |
-| E1 | TE-81 | `TE-80-E1ExperimentalRun` | Unified Trace (1 continuous trace) |
+| E1 | TE-84 | `TE-84-E1ExperimentalRun` | Unified Trace (1 continuous trace) |
 | E2 | TE-82 | `TE-81-E2ExperimentalRun` | Unified Trace (1 continuous trace) |
 | E3 | TE-83 | `TE-82-E3ExperimentalRun` | Unified Trace (1 continuous trace) |
 
 ### Experimental Setup Instructions
 
-- **Critical:** Stop the current stack to clear memory state:
-
-```bash
-docker compose -f docker-compose.full.yaml  down
-```
-
-- Start the stack:
-
-```bash
-docker-compose -f docker-compose.full.yaml up --build
-```
-
-- Execute Script:
+Before every run, execute Script:
 
 ```bash
 ./switch_experiment.sh deterministic
