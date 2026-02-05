@@ -1,6 +1,6 @@
 # Telemetry Middleware
 
-The Telemetry Middleware is a Python FastAPI application that serves as the bridge between raw webhooks (Jira/GitLab) and structured observability standards (OpenTelemetry).
+The Telemetry Middleware is a Python FastAPI application that serves as the bridge between raw webhooks (Jira/GitLab) and the observability stack (OTel, Jaeger and Grafana).
 
 ## Project Structure
 
