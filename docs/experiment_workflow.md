@@ -47,8 +47,8 @@ Before every run, execute Script:
 | Run ID | Jira Key | Branch Name | Expected Result |
 | --- | --- | --- | --- |
 | E1 | TE-84 | `TE-84-E1ExperimentalRun` | Unified Trace (1 continuous trace) |
-| E2 | TE-85 | `TE-81-E2ExperimentalRun` | Unified Trace (1 continuous trace) |
-| E3 | TE-83 | `TE-82-E3ExperimentalRun` | Unified Trace (1 continuous trace) |
+| E2 | TE-85 | `TE-85-E2ExperimentalRun` | Unified Trace (1 continuous trace) |
+| E3 | TE-86 | `TE-86-E3ExperimentalRun` | Unified Trace (1 continuous trace) |
 
 ### Experimental Setup Instructions
 
