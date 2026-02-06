@@ -115,6 +115,7 @@ To generate a coverage report inside the container:
 
 - [Telemetry Middleware](./docs/telemetry-middleware.md): Deep Dive into the application structure, correlation logic and event mapping.
 - [Thesis Hypothesis](./docs/thesis-hypothesis.md): Explanation of the deterministic correlation theory
+- [Thesis Experiments Runs Results](./docs/thesis-results/)
 
 ## References & Resources
 

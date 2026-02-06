@@ -1,0 +1,104 @@
+INFO:     Will watch for changes in these directories: ['/app']
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     Started reloader process [1] using WatchFiles
+2026-02-03 22:15:29,899 - app.main - INFO - Prometheus /metrics endpoint exposed
+INFO:     Started server process [7]
+INFO:     Waiting for application startup.
+2026-02-03 22:15:29,900 - app.main - INFO - Starting Telemetry Middleware...
+2026-02-03 22:15:29,900 - app.telemetry - INFO - 📊 Creating OpenTelemetry resource: telemetry-middleware
+2026-02-03 22:15:29,903 - app.telemetry - INFO - OpenTelemetry initialized successfully
+2026-02-03 22:15:29,903 - app.main - INFO - Created startup test span
+2026-02-03 22:15:29,903 - app.main - INFO - Telemetry Middleware ready | Service: telemetry-middleware
+INFO:     Application startup complete.
+2026-02-03 22:16:37,319 - app.schemas.span_factory - INFO - SpanFactory initialized
+2026-02-03 22:16:37,319 - app.services.state_manager - INFO - WorkflowStateManager initialized
+2026-02-03 22:16:37,319 - app.schemas.mappers - INFO - Mapping Jira event
+2026-02-03 22:16:37,319 - app.schemas.mappers - INFO - Extracted Jira key: TE-82
+2026-02-03 22:16:37,320 - app.schemas.mappers - INFO - Mapped Jira event: issue.created | Key: TE-82 | Status: To Do
+2026-02-03 22:16:37,320 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: 1bdfb8f8dacfe05c | {'jira.key': 'TE-82', 'strategy': 'standard', 'trace_id': '8e4cbfd6...'}
+2026-02-03 22:16:37,323 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: 1bdfb8f8dacfe05c | {'filename': 'jira_issue.created_20260203_221637_320738.json'}
+2026-02-03 22:16:37,323 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: 1bdfb8f8dacfe05c | {'source': 'jira', 'event_type': 'issue.created', 'jira_key': 'TE-82'}
+2026-02-03 22:16:37,323 - app.services.webhooks_processor - INFO - Processed JIRA event: issue.created for TE-82
+2026-02-03 22:17:50,145 - app.schemas.mappers - INFO - Mapping Jira event
+2026-02-03 22:17:50,145 - app.schemas.mappers - INFO - Extracted Jira key: TE-82
+2026-02-03 22:17:50,145 - app.schemas.mappers - INFO - Mapped Jira event: issue.transitioned | Key: TE-82 | Status: In Progress
+2026-02-03 22:17:50,146 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: bc2304d108fef8d6 | {'jira.key': 'TE-82', 'strategy': 'standard', 'trace_id': '8e4cbfd6...'}
+2026-02-03 22:17:50,148 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: bc2304d108fef8d6 | {'filename': 'jira_issue.transitioned_20260203_221750_147060.json'}
+2026-02-03 22:17:50,148 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: bc2304d108fef8d6 | {'source': 'jira', 'event_type': 'issue.transitioned', 'jira_key': 'TE-82'}
+2026-02-03 22:17:50,149 - app.services.webhooks_processor - INFO - Processed JIRA event: issue.transitioned for TE-82
+2026-02-03 22:24:52,328 - app.schemas.mappers - INFO - Mapping GitLab push event
+2026-02-03 22:24:52,329 - app.schemas.mappers - INFO - Mapped GitLab push event: Key: TE-82 | Commits: 1
+2026-02-03 22:24:52,329 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: abd222e2c63aca0e | {'jira.key': 'TE-82', 'strategy': 'standard', 'trace_id': '8e4cbfd6...'}
+2026-02-03 22:24:52,331 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: abd222e2c63aca0e | {'filename': 'gitlab_commit.pushed_20260203_222452_329857.json'}
+2026-02-03 22:24:52,331 - app.services.state_manager - INFO - STATE: Recorded first commit for TE-82 (Trace: e83684a2...) at 2026-02-03T23:23:06+01:00
+2026-02-03 22:24:52,331 - app.services.webhooks_processor - INFO - Recorded commit for TE-82 in trace e83684a2...
+2026-02-03 22:24:52,331 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: abd222e2c63aca0e | {'source': 'gitlab', 'event_type': 'commit.pushed', 'jira_key': 'TE-82'}
+2026-02-03 22:24:52,332 - app.services.webhooks_processor - INFO - Processed GITLAB event: commit.pushed for TE-82
+2026-02-03 22:24:54,831 - app.schemas.mappers - INFO - Mapping GitLab pipeline event
+2026-02-03 22:24:54,840 - app.schemas.mappers - INFO - Mapped GitLab pipeline event: pipeline.started | Key: TE-82 | Status: pending
+2026-02-03 22:24:54,840 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: 40b6e9993a3bd978 | {'jira.key': 'TE-82', 'strategy': 'standard', 'trace_id': '8e4cbfd6...'}
+2026-02-03 22:24:54,843 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: 40b6e9993a3bd978 | {'filename': 'gitlab_pipeline.started_20260203_222454_840998.json'}
+2026-02-03 22:24:54,843 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: 40b6e9993a3bd978 | {'source': 'gitlab', 'event_type': 'pipeline.started', 'jira_key': 'TE-82'}
+2026-02-03 22:24:54,843 - app.services.webhooks_processor - INFO - Processed GITLAB event: pipeline.started for TE-82
+2026-02-03 22:24:55,027 - app.schemas.mappers - INFO - Mapping GitLab pipeline event
+2026-02-03 22:24:55,028 - app.schemas.mappers - INFO - Mapped GitLab pipeline event: pipeline.started | Key: TE-82 | Status: running
+2026-02-03 22:24:55,029 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: 29d68ce1bb6552d3 | {'jira.key': 'TE-82', 'strategy': 'standard', 'trace_id': '8e4cbfd6...'}
+2026-02-03 22:24:55,031 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: 29d68ce1bb6552d3 | {'filename': 'gitlab_pipeline.started_20260203_222455_029273.json'}
+2026-02-03 22:24:55,032 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: 29d68ce1bb6552d3 | {'source': 'gitlab', 'event_type': 'pipeline.started', 'jira_key': 'TE-82'}
+2026-02-03 22:24:55,032 - app.services.webhooks_processor - INFO - Processed GITLAB event: pipeline.started for TE-82
+2026-02-03 22:25:42,241 - app.schemas.mappers - INFO - Mapping GitLab pipeline event
+2026-02-03 22:25:42,242 - app.schemas.mappers - INFO - Mapped GitLab pipeline event: pipeline.completed | Key: TE-82 | Status: success
+2026-02-03 22:25:42,242 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: 1e026e9669596122 | {'jira.key': 'TE-82', 'strategy': 'standard', 'trace_id': '8e4cbfd6...'}
+2026-02-03 22:25:42,245 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: 1e026e9669596122 | {'filename': 'gitlab_pipeline.completed_20260203_222542_242680.json'}
+2026-02-03 22:25:42,245 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: 1e026e9669596122 | {'source': 'gitlab', 'event_type': 'pipeline.completed', 'jira_key': 'TE-82'}
+2026-02-03 22:25:42,245 - app.services.webhooks_processor - INFO - Processed GITLAB event: pipeline.completed for TE-82
+2026-02-03 22:32:16,829 - app.schemas.mappers - INFO - Mapping GitLab push event
+2026-02-03 22:32:16,830 - app.schemas.mappers - INFO - Mapped GitLab push event: Key: TE-82 | Commits: 2
+2026-02-03 22:32:16,831 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: 65fa5c1bf5554645 | {'jira.key': 'TE-82', 'strategy': 'standard', 'trace_id': '8e4cbfd6...'}
+2026-02-03 22:32:16,833 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: 65fa5c1bf5554645 | {'filename': 'gitlab_commit.pushed_20260203_223216_831496.json'}
+2026-02-03 22:32:16,833 - app.services.state_manager - INFO - STATE: Recorded first commit for TE-82 (Trace: aebee8f9...) at 2026-02-03T23:23:06+01:00
+2026-02-03 22:32:16,833 - app.services.webhooks_processor - INFO - Recorded commit for TE-82 in trace aebee8f9...
+2026-02-03 22:32:16,833 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: 65fa5c1bf5554645 | {'source': 'gitlab', 'event_type': 'commit.pushed', 'jira_key': 'TE-82'}
+2026-02-03 22:32:16,833 - app.services.webhooks_processor - INFO - Processed GITLAB event: commit.pushed for TE-82
+2026-02-03 22:32:18,250 - app.schemas.mappers - INFO - Mapping GitLab pipeline event
+2026-02-03 22:32:18,251 - app.schemas.mappers - INFO - Mapped GitLab pipeline event: pipeline.started | Key: TE-82 | Status: pending
+2026-02-03 22:32:18,252 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: dc3e4d19d5ec6808 | {'jira.key': 'TE-82', 'strategy': 'standard', 'trace_id': '8e4cbfd6...'}
+2026-02-03 22:32:18,254 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: dc3e4d19d5ec6808 | {'filename': 'gitlab_pipeline.started_20260203_223218_252227.json'}
+2026-02-03 22:32:18,254 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: dc3e4d19d5ec6808 | {'source': 'gitlab', 'event_type': 'pipeline.started', 'jira_key': 'TE-82'}
+2026-02-03 22:32:18,254 - app.services.webhooks_processor - INFO - Processed GITLAB event: pipeline.started for TE-82
+2026-02-03 22:32:20,111 - app.schemas.mappers - INFO - Mapping GitLab pipeline event
+2026-02-03 22:32:20,112 - app.schemas.mappers - INFO - Mapped GitLab pipeline event: pipeline.started | Key: TE-82 | Status: running
+2026-02-03 22:32:20,112 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: 2df7a21fbe0adea5 | {'jira.key': 'TE-82', 'strategy': 'standard', 'trace_id': '8e4cbfd6...'}
+2026-02-03 22:32:20,115 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: 2df7a21fbe0adea5 | {'filename': 'gitlab_pipeline.started_20260203_223220_112844.json'}
+2026-02-03 22:32:20,115 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: 2df7a21fbe0adea5 | {'source': 'gitlab', 'event_type': 'pipeline.started', 'jira_key': 'TE-82'}
+2026-02-03 22:32:20,115 - app.services.webhooks_processor - INFO - Processed GITLAB event: pipeline.started for TE-82
+2026-02-03 22:33:04,720 - app.schemas.mappers - INFO - Mapping GitLab deployment event
+2026-02-03 22:33:04,721 - app.schemas.mappers - INFO - Mapped GitLab deployment event: deployment.started | Key: TE-82 | Status: running
+2026-02-03 22:33:04,721 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: 99123802a6958662 | {'jira.key': 'TE-82', 'strategy': 'standard', 'trace_id': '8e4cbfd6...'}
+2026-02-03 22:33:04,724 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: 99123802a6958662 | {'filename': 'gitlab_deployment.started_20260203_223304_721900.json'}
+2026-02-03 22:33:04,724 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: 99123802a6958662 | {'source': 'gitlab', 'event_type': 'deployment.started', 'jira_key': 'TE-82'}
+2026-02-03 22:33:04,724 - app.services.webhooks_processor - INFO - Processed GITLAB event: deployment.started for TE-82
+2026-02-03 22:33:15,680 - app.schemas.mappers - INFO - Mapping GitLab deployment event
+2026-02-03 22:33:15,682 - app.schemas.mappers - INFO - Mapped GitLab deployment event: deployment.completed | Key: TE-82 | Status: success
+2026-02-03 22:33:15,682 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: 397663c6ab922ad6 | {'jira.key': 'TE-82', 'strategy': 'standard', 'trace_id': '8e4cbfd6...'}
+2026-02-03 22:33:15,684 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: 397663c6ab922ad6 | {'filename': 'gitlab_deployment.completed_20260203_223315_682509.json'}
+2026-02-03 22:33:15,685 - app.services.webhooks_processor - INFO - Deployment counter incremented for experimental4520136/idp-observ (status: success)
+2026-02-03 22:33:15,685 - app.services.state_manager - WARNING - STATE: Trace Mismatch for TE-82! Deployment Trace: 044563ea... | Commit Traces: ['e83684a2...', 'aebee8f9...']
+2026-02-03 22:33:15,685 - app.services.state_manager - INFO - STATE: Metric calculation skipped due to disconnected traces (Expected behavior in Control Group).
+2026-02-03 22:33:15,685 - app.services.webhooks_processor - WARNING - Metric failed: Cannot calculate Lead Time for TE-82. Reason: No matching Trace ID found. (Deployment Trace: 044563ea...).
+2026-02-03 22:33:15,685 - app.schemas.span_factory - INFO - EVENT: metric.lead_time_failed | SpanID: 397663c6ab922ad6 | {'reason': 'trace_id_mismatch', 'deployment_trace_id': '044563ea', 'jira_key': 'TE-82'}
+2026-02-03 22:33:15,685 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: 397663c6ab922ad6 | {'source': 'gitlab', 'event_type': 'deployment.completed', 'jira_key': 'TE-82'}
+2026-02-03 22:33:15,685 - app.services.webhooks_processor - INFO - Processed GITLAB event: deployment.completed for TE-82
+2026-02-03 22:33:17,283 - app.schemas.mappers - INFO - Mapping GitLab pipeline event
+2026-02-03 22:33:17,283 - app.schemas.mappers - INFO - Mapped GitLab pipeline event: pipeline.completed | Key: TE-82 | Status: success
+2026-02-03 22:33:17,284 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: 7f10caccfb9bd93e | {'jira.key': 'TE-82', 'strategy': 'standard', 'trace_id': '8e4cbfd6...'}
+2026-02-03 22:33:17,287 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: 7f10caccfb9bd93e | {'filename': 'gitlab_pipeline.completed_20260203_223317_284516.json'}
+2026-02-03 22:33:17,288 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: 7f10caccfb9bd93e | {'source': 'gitlab', 'event_type': 'pipeline.completed', 'jira_key': 'TE-82'}
+2026-02-03 22:33:17,288 - app.services.webhooks_processor - INFO - Processed GITLAB event: pipeline.completed for TE-82
+2026-02-03 22:35:27,376 - app.schemas.mappers - INFO - Mapping Jira event
+2026-02-03 22:35:27,377 - app.schemas.mappers - INFO - Extracted Jira key: TE-82
+2026-02-03 22:35:27,377 - app.schemas.mappers - INFO - Mapped Jira event: issue.transitioned | Key: TE-82 | Status: Done
+2026-02-03 22:35:27,377 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: 9af22aa9090e1c49 | {'jira.key': 'TE-82', 'strategy': 'standard', 'trace_id': '8e4cbfd6...'}
+2026-02-03 22:35:27,380 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: 9af22aa9090e1c49 | {'filename': 'jira_issue.transitioned_20260203_223527_378344.json'}
+2026-02-03 22:35:27,380 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: 9af22aa9090e1c49 | {'source': 'jira', 'event_type': 'issue.transitioned', 'jira_key': 'TE-82'}
+2026-02-03 22:35:27,380 - app.services.webhooks_processor - INFO - Processed JIRA event: issue.transitioned for TE-82

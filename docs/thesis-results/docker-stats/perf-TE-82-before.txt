@@ -1,0 +1,2 @@
+CONTAINER ID   NAME                   CPU %     MEM USAGE / LIMIT     MEM %     NET I/O          BLOCK I/O    PIDS
+d483de932f00   telemetry-middleware   0.38%     74.59MiB / 7.653GiB   0.95%     40.1kB / 271kB   0B / 610kB   20
