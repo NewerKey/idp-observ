@@ -1,0 +1,122 @@
+docker logs telemetry-middleware > logs_E1.txt  
+INFO:     Will watch for changes in these directories: ['/app']
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     Started reloader process [1] using WatchFiles
+2026-02-04 17:54:44,123 - app.main - INFO - Prometheus /metrics endpoint exposed
+INFO:     Started server process [8]
+INFO:     Waiting for application startup.
+2026-02-04 17:54:44,124 - app.main - INFO - Starting Telemetry Middleware...
+2026-02-04 17:54:44,124 - app.telemetry - INFO - 📊 Creating OpenTelemetry resource: telemetry-middleware
+2026-02-04 17:54:44,127 - app.telemetry - INFO - OpenTelemetry initialized successfully
+2026-02-04 17:54:44,127 - app.main - INFO - Created startup test span
+2026-02-04 17:54:44,127 - app.main - INFO - Telemetry Middleware ready | Service: telemetry-middleware
+INFO:     Application startup complete.
+2026-02-04 18:03:59,989 - app.schemas.span_factory - INFO - SpanFactory initialized
+2026-02-04 18:03:59,989 - app.services.state_manager - INFO - WorkflowStateManager initialized
+2026-02-04 18:03:59,990 - app.schemas.mappers - INFO - Mapping Jira event
+2026-02-04 18:03:59,990 - app.schemas.mappers - INFO - Extracted Jira key: TE-84
+2026-02-04 18:03:59,991 - app.schemas.mappers - INFO - Mapped Jira event: issue.created | Key: TE-84 | Status: To Do
+2026-02-04 18:03:59,992 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: 3033e1e460274fc7 | {'jira.key': 'TE-84', 'strategy': 'deterministic', 'trace_id': '0a98cec5...'}
+2026-02-04 18:03:59,996 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: 3033e1e460274fc7 | {'filename': 'jira_issue.created_20260204_180359_992766.json'}
+2026-02-04 18:03:59,996 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: 3033e1e460274fc7 | {'source': 'jira', 'event_type': 'issue.created', 'jira_key': 'TE-84'}
+2026-02-04 18:03:59,996 - app.services.webhooks_processor - INFO - Processed JIRA event: issue.created for TE-84
+2026-02-04 18:13:51,963 - app.schemas.mappers - INFO - Mapping Jira event
+2026-02-04 18:13:51,963 - app.schemas.mappers - INFO - Extracted Jira key: TE-84
+2026-02-04 18:13:51,963 - app.schemas.mappers - INFO - Mapped Jira event: issue.transitioned | Key: TE-84 | Status: In Progress
+2026-02-04 18:13:51,965 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: 47c7281e526d4ac1 | {'jira.key': 'TE-84', 'strategy': 'deterministic', 'trace_id': '0a98cec5...'}
+2026-02-04 18:13:51,968 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: 47c7281e526d4ac1 | {'filename': 'jira_issue.transitioned_20260204_181351_965213.json'}
+2026-02-04 18:13:51,968 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: 47c7281e526d4ac1 | {'source': 'jira', 'event_type': 'issue.transitioned', 'jira_key': 'TE-84'}
+2026-02-04 18:13:51,968 - app.services.webhooks_processor - INFO - Processed JIRA event: issue.transitioned for TE-84
+2026-02-04 18:44:16,003 - app.schemas.mappers - INFO - Mapping GitLab push event
+2026-02-04 18:44:16,003 - app.schemas.mappers - INFO - Mapped GitLab push event: Key: TE-84 | Commits: 1
+2026-02-04 18:44:16,004 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: 36e8b4a3ca7d4cea | {'jira.key': 'TE-84', 'strategy': 'deterministic', 'trace_id': '0a98cec5...'}
+2026-02-04 18:44:16,007 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: 36e8b4a3ca7d4cea | {'filename': 'gitlab_commit.pushed_20260204_184416_004341.json'}
+2026-02-04 18:44:16,007 - app.services.state_manager - INFO - STATE: Recorded first commit for TE-84 (Trace: 0a98cec5...) at 2026-02-04T19:43:00+01:00
+2026-02-04 18:44:16,007 - app.services.webhooks_processor - INFO - Recorded commit for TE-84 in trace 0a98cec5...
+2026-02-04 18:44:16,007 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: 36e8b4a3ca7d4cea | {'source': 'gitlab', 'event_type': 'commit.pushed', 'jira_key': 'TE-84'}
+2026-02-04 18:44:16,008 - app.services.webhooks_processor - INFO - Processed GITLAB event: commit.pushed for TE-84
+2026-02-04 18:44:17,920 - app.schemas.mappers - INFO - Mapping GitLab pipeline event
+2026-02-04 18:44:17,920 - app.schemas.mappers - WARNING - No Jira key found in GitLab pipeline (ref: TE-84-E1ExperimentalRun)
+2026-02-04 18:44:17,921 - app.schemas.span_factory - INFO - Dropping gitlab event: No Jira key found. Processing halted.
+2026-02-04 18:44:17,921 - app.services.webhooks_processor - INFO - GITLAB event ignored: Could not create span/event
+2026-02-04 18:44:18,428 - app.schemas.mappers - INFO - Mapping GitLab pipeline event
+2026-02-04 18:44:18,428 - app.schemas.mappers - WARNING - No Jira key found in GitLab pipeline (ref: TE-84-E1ExperimentalRun)
+2026-02-04 18:44:18,428 - app.schemas.span_factory - INFO - Dropping gitlab event: No Jira key found. Processing halted.
+2026-02-04 18:44:18,428 - app.services.webhooks_processor - INFO - GITLAB event ignored: Could not create span/event
+2026-02-04 18:45:03,764 - app.schemas.mappers - INFO - Mapping GitLab pipeline event
+2026-02-04 18:45:03,764 - app.schemas.mappers - WARNING - No Jira key found in GitLab pipeline (ref: TE-84-E1ExperimentalRun)
+2026-02-04 18:45:03,764 - app.schemas.span_factory - INFO - Dropping gitlab event: No Jira key found. Processing halted.
+2026-02-04 18:45:03,765 - app.services.webhooks_processor - INFO - GITLAB event ignored: Could not create span/event
+2026-02-04 18:47:48,662 - app.schemas.mappers - INFO - Mapping GitLab push event
+2026-02-04 18:47:48,663 - app.schemas.mappers - INFO - Mapped GitLab push event: Key: TE-84 | Commits: 1
+2026-02-04 18:47:48,664 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: 164e4f3bf75d453a | {'jira.key': 'TE-84', 'strategy': 'deterministic', 'trace_id': '0a98cec5...'}
+2026-02-04 18:47:48,669 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: 164e4f3bf75d453a | {'filename': 'gitlab_commit.pushed_20260204_184748_664703.json'}
+2026-02-04 18:47:48,669 - app.services.webhooks_processor - INFO - Recorded commit for TE-84 in trace 0a98cec5...
+2026-02-04 18:47:48,670 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: 164e4f3bf75d453a | {'source': 'gitlab', 'event_type': 'commit.pushed', 'jira_key': 'TE-84'}
+2026-02-04 18:47:48,670 - app.services.webhooks_processor - INFO - Processed GITLAB event: commit.pushed for TE-84
+2026-02-04 18:47:50,919 - app.schemas.mappers - INFO - Mapping GitLab pipeline event
+2026-02-04 18:47:50,920 - app.schemas.mappers - INFO - Mapping GitLab pipeline event
+2026-02-04 18:47:50,934 - app.schemas.mappers - INFO - Mapped GitLab pipeline event: pipeline.started | Key: TE-84 | Status: running
+2026-02-04 18:47:50,934 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: 4cbd67dafe9f464c | {'jira.key': 'TE-84', 'strategy': 'deterministic', 'trace_id': '0a98cec5...'}
+2026-02-04 18:47:50,934 - app.schemas.mappers - INFO - Mapped GitLab pipeline event: pipeline.started | Key: TE-84 | Status: pending
+2026-02-04 18:47:50,934 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: 9f302cfbc34a4c0a | {'jira.key': 'TE-84', 'strategy': 'deterministic', 'trace_id': '0a98cec5...'}
+2026-02-04 18:47:50,935 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: 4cbd67dafe9f464c | {'filename': 'gitlab_pipeline.started_20260204_184750_934357.json'}
+2026-02-04 18:47:50,935 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: 4cbd67dafe9f464c | {'source': 'gitlab', 'event_type': 'pipeline.started', 'jira_key': 'TE-84'}
+2026-02-04 18:47:50,935 - app.services.webhooks_processor - INFO - Processed GITLAB event: pipeline.started for TE-84
+2026-02-04 18:47:50,936 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: 9f302cfbc34a4c0a | {'filename': 'gitlab_pipeline.started_20260204_184750_934782.json'}
+2026-02-04 18:47:50,936 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: 9f302cfbc34a4c0a | {'source': 'gitlab', 'event_type': 'pipeline.started', 'jira_key': 'TE-84'}
+2026-02-04 18:47:50,936 - app.services.webhooks_processor - INFO - Processed GITLAB event: pipeline.started for TE-84
+2026-02-04 18:48:49,025 - app.schemas.mappers - INFO - Mapping GitLab pipeline event
+2026-02-04 18:48:49,026 - app.schemas.mappers - INFO - Mapped GitLab pipeline event: pipeline.completed | Key: TE-84 | Status: success
+2026-02-04 18:48:49,026 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: e6340cac099d4220 | {'jira.key': 'TE-84', 'strategy': 'deterministic', 'trace_id': '0a98cec5...'}
+2026-02-04 18:48:49,030 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: e6340cac099d4220 | {'filename': 'gitlab_pipeline.completed_20260204_184849_026953.json'}
+2026-02-04 18:48:49,031 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: e6340cac099d4220 | {'source': 'gitlab', 'event_type': 'pipeline.completed', 'jira_key': 'TE-84'}
+2026-02-04 18:48:49,031 - app.services.webhooks_processor - INFO - Processed GITLAB event: pipeline.completed for TE-84
+2026-02-04 18:50:37,578 - app.schemas.mappers - INFO - Mapping GitLab push event
+2026-02-04 18:50:37,578 - app.schemas.mappers - INFO - Mapped GitLab push event: Key: TE-84 | Commits: 3
+2026-02-04 18:50:37,579 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: 18a4a8a256f446e9 | {'jira.key': 'TE-84', 'strategy': 'deterministic', 'trace_id': '0a98cec5...'}
+2026-02-04 18:50:37,581 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: 18a4a8a256f446e9 | {'filename': 'gitlab_commit.pushed_20260204_185037_579121.json'}
+2026-02-04 18:50:37,582 - app.services.webhooks_processor - INFO - Recorded commit for TE-84 in trace 0a98cec5...
+2026-02-04 18:50:37,582 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: 18a4a8a256f446e9 | {'source': 'gitlab', 'event_type': 'commit.pushed', 'jira_key': 'TE-84'}
+2026-02-04 18:50:37,582 - app.services.webhooks_processor - INFO - Processed GITLAB event: commit.pushed for TE-84
+2026-02-04 18:50:40,131 - app.schemas.mappers - INFO - Mapping GitLab pipeline event
+2026-02-04 18:50:40,132 - app.schemas.mappers - INFO - Mapped GitLab pipeline event: pipeline.started | Key: TE-84 | Status: pending
+2026-02-04 18:50:40,133 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: a5b8adf025df4144 | {'jira.key': 'TE-84', 'strategy': 'deterministic', 'trace_id': '0a98cec5...'}
+2026-02-04 18:50:40,138 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: a5b8adf025df4144 | {'filename': 'gitlab_pipeline.started_20260204_185040_134355.json'}
+2026-02-04 18:50:40,138 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: a5b8adf025df4144 | {'source': 'gitlab', 'event_type': 'pipeline.started', 'jira_key': 'TE-84'}
+2026-02-04 18:50:40,138 - app.services.webhooks_processor - INFO - Processed GITLAB event: pipeline.started for TE-84
+2026-02-04 18:50:40,428 - app.schemas.mappers - INFO - Mapping GitLab pipeline event
+2026-02-04 18:50:40,429 - app.schemas.mappers - INFO - Mapped GitLab pipeline event: pipeline.started | Key: TE-84 | Status: running
+2026-02-04 18:50:40,429 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: 661414a3499f49e1 | {'jira.key': 'TE-84', 'strategy': 'deterministic', 'trace_id': '0a98cec5...'}
+2026-02-04 18:50:40,433 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: 661414a3499f49e1 | {'filename': 'gitlab_pipeline.started_20260204_185040_430105.json'}
+2026-02-04 18:50:40,433 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: 661414a3499f49e1 | {'source': 'gitlab', 'event_type': 'pipeline.started', 'jira_key': 'TE-84'}
+2026-02-04 18:50:40,433 - app.services.webhooks_processor - INFO - Processed GITLAB event: pipeline.started for TE-84
+2026-02-04 18:51:31,537 - app.schemas.mappers - INFO - Mapping GitLab deployment event
+2026-02-04 18:51:31,538 - app.schemas.mappers - INFO - Mapped GitLab deployment event: deployment.started | Key: TE-84 | Status: running
+2026-02-04 18:51:31,538 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: 337543490b164e37 | {'jira.key': 'TE-84', 'strategy': 'deterministic', 'trace_id': '0a98cec5...'}
+2026-02-04 18:51:31,542 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: 337543490b164e37 | {'filename': 'gitlab_deployment.started_20260204_185131_539802.json'}
+2026-02-04 18:51:31,542 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: 337543490b164e37 | {'source': 'gitlab', 'event_type': 'deployment.started', 'jira_key': 'TE-84'}
+2026-02-04 18:51:31,542 - app.services.webhooks_processor - INFO - Processed GITLAB event: deployment.started for TE-84
+2026-02-04 18:51:45,395 - app.schemas.mappers - INFO - Mapping GitLab deployment event
+2026-02-04 18:51:45,396 - app.schemas.mappers - INFO - Mapped GitLab deployment event: deployment.completed | Key: TE-84 | Status: success
+2026-02-04 18:51:45,397 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: 556c0c053be34613 | {'jira.key': 'TE-84', 'strategy': 'deterministic', 'trace_id': '0a98cec5...'}
+2026-02-04 18:51:45,399 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: 556c0c053be34613 | {'filename': 'gitlab_deployment.completed_20260204_185145_397346.json'}
+2026-02-04 18:51:45,400 - app.services.webhooks_processor - INFO - Deployment counter incremented for experimental4520136/idp-observ (status: success)
+2026-02-04 18:51:45,400 - app.services.state_manager - INFO - STATE: Match found for TE-84 (Trace: 0a98cec5...). Lead Time calculation proceeding.
+2026-02-04 18:51:45,400 - app.services.webhooks_processor - INFO - METRIC CALCULATED: Lead Time for TE-84 = 524.0s (8.73 min) [Trace: 0a98cec5...]
+2026-02-04 18:51:45,400 - app.schemas.span_factory - INFO - EVENT: metric.lead_time_calculated | SpanID: 556c0c053be34613 | {'lead_time_seconds': '524.0', 'lead_time_minutes': '8.73', 'jira_key': 'TE-84'}
+2026-02-04 18:51:45,400 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: 556c0c053be34613 | {'source': 'gitlab', 'event_type': 'deployment.completed', 'jira_key': 'TE-84'}
+2026-02-04 18:51:45,400 - app.services.webhooks_processor - INFO - Processed GITLAB event: deployment.completed for TE-84
+2026-02-04 18:51:45,996 - app.schemas.mappers - INFO - Mapping GitLab pipeline event
+2026-02-04 18:51:45,997 - app.schemas.mappers - INFO - Mapped GitLab pipeline event: pipeline.completed | Key: TE-84 | Status: success
+2026-02-04 18:51:45,998 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: 8fa37054c6734139 | {'jira.key': 'TE-84', 'strategy': 'deterministic', 'trace_id': '0a98cec5...'}
+2026-02-04 18:51:46,000 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: 8fa37054c6734139 | {'filename': 'gitlab_pipeline.completed_20260204_185145_998446.json'}
+2026-02-04 18:51:46,001 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: 8fa37054c6734139 | {'source': 'gitlab', 'event_type': 'pipeline.completed', 'jira_key': 'TE-84'}
+2026-02-04 18:51:46,001 - app.services.webhooks_processor - INFO - Processed GITLAB event: pipeline.completed for TE-84
+2026-02-04 19:13:41,832 - app.schemas.mappers - INFO - Mapping Jira event
+2026-02-04 19:13:41,833 - app.schemas.mappers - INFO - Extracted Jira key: TE-84
+2026-02-04 19:13:41,833 - app.schemas.mappers - INFO - Mapped Jira event: issue.transitioned | Key: TE-84 | Status: Done
+2026-02-04 19:13:41,833 - app.schemas.span_factory - INFO - EVENT: correlation.success | SpanID: 205679a0775c4b68 | {'jira.key': 'TE-84', 'strategy': 'deterministic', 'trace_id': '0a98cec5...'}
+2026-02-04 19:13:41,837 - app.schemas.span_factory - INFO - EVENT: payload.saved | SpanID: 205679a0775c4b68 | {'filename': 'jira_issue.transitioned_20260204_191341_833855.json'}
+2026-02-04 19:13:41,837 - app.schemas.span_factory - INFO - EVENT: processing.complete | SpanID: 205679a0775c4b68 | {'source': 'jira', 'event_type': 'issue.transitioned', 'jira_key': 'TE-84'}
+2026-02-04 19:13:41,838 - app.services.webhooks_processor - INFO - Processed JIRA event: issue.transitioned for TE-84
