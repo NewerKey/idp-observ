@@ -1,0 +1,79 @@
+{
+  "object_kind": "push",
+  "event_name": "push",
+  "before": "b1a5251498ecad833567416895b8a66a874c7e6e",
+  "after": "029305f23312465167a486be6afcce0af7df8cb7",
+  "ref": "refs/heads/main",
+  "ref_protected": true,
+  "checkout_sha": "029305f23312465167a486be6afcce0af7df8cb7",
+  "message": null,
+  "user_id": 11519149,
+  "user_name": "Yvette Nartey",
+  "user_username": "NewerKey",
+  "user_email": null,
+  "user_avatar": "https://secure.gravatar.com/avatar/b3cd48a7c267e304ed2b02b5dfa76b042a6283b1bbb37665c4fa68ad286e2187?s=80&d=identicon",
+  "project_id": 74187743,
+  "project": {
+    "id": 74187743,
+    "name": "idp-Observ",
+    "description": "This project is an experimental observability system created to run experiments for my Bachelor Thesis(2025)",
+    "web_url": "https://gitlab.com/experimental4520136/idp-observ",
+    "avatar_url": null,
+    "git_ssh_url": "git@gitlab.com:experimental4520136/idp-observ.git",
+    "git_http_url": "https://gitlab.com/experimental4520136/idp-observ.git",
+    "namespace": "Experimental",
+    "visibility_level": 0,
+    "path_with_namespace": "experimental4520136/idp-observ",
+    "default_branch": "main",
+    "ci_config_path": "",
+    "homepage": "https://gitlab.com/experimental4520136/idp-observ",
+    "url": "git@gitlab.com:experimental4520136/idp-observ.git",
+    "ssh_url": "git@gitlab.com:experimental4520136/idp-observ.git",
+    "http_url": "https://gitlab.com/experimental4520136/idp-observ.git"
+  },
+  "commits": [
+    {
+      "id": "cabd3acd21bde3de4f1c6050e414a1fd9246fd96",
+      "message": "TE-85: update hypothesis doc\n",
+      "title": "TE-85: update hypothesis doc",
+      "timestamp": "2026-02-05T17:31:53+01:00",
+      "url": "https://gitlab.com/experimental4520136/idp-observ/-/commit/cabd3acd21bde3de4f1c6050e414a1fd9246fd96",
+      "author": {
+        "name": "Yvette Nartey",
+        "email": "newerkey@gmail.com"
+      },
+      "added": [],
+      "modified": [
+        "docs/thesis-hypothesis.md"
+      ],
+      "removed": []
+    },
+    {
+      "id": "029305f23312465167a486be6afcce0af7df8cb7",
+      "message": "Merge branch 'TE-85-E2ExperimentalRun' into 'main'\n\nTE-85: update hypothesis doc\n\nCloses TE-85\n\nSee merge request experimental4520136/idp-observ!48",
+      "title": "Merge branch 'TE-85-E2ExperimentalRun' into 'main'",
+      "timestamp": "2026-02-05T16:35:27+00:00",
+      "url": "https://gitlab.com/experimental4520136/idp-observ/-/commit/029305f23312465167a486be6afcce0af7df8cb7",
+      "author": {
+        "name": "Yvette Nartey",
+        "email": "newerkey@gmail.com"
+      },
+      "added": [],
+      "modified": [
+        "docs/thesis-hypothesis.md"
+      ],
+      "removed": []
+    }
+  ],
+  "total_commits_count": 2,
+  "push_options": {},
+  "repository": {
+    "name": "idp-Observ",
+    "url": "git@gitlab.com:experimental4520136/idp-observ.git",
+    "description": "This project is an experimental observability system created to run experiments for my Bachelor Thesis(2025)",
+    "homepage": "https://gitlab.com/experimental4520136/idp-observ",
+    "git_http_url": "https://gitlab.com/experimental4520136/idp-observ.git",
+    "git_ssh_url": "git@gitlab.com:experimental4520136/idp-observ.git",
+    "visibility_level": 0
+  }
+}

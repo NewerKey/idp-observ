@@ -1,0 +1,63 @@
+{
+  "object_kind": "push",
+  "event_name": "push",
+  "before": "ecd37c80d367bf8449fd96f58d51d9be803ffa69",
+  "after": "0d793cc0d197fbdf9ae3986883a6dbdb831fa799",
+  "ref": "refs/heads/TE-84-E1ExperimentalRun",
+  "ref_protected": false,
+  "checkout_sha": "0d793cc0d197fbdf9ae3986883a6dbdb831fa799",
+  "message": null,
+  "user_id": 11519149,
+  "user_name": "Yvette Nartey",
+  "user_username": "NewerKey",
+  "user_email": null,
+  "user_avatar": "https://secure.gravatar.com/avatar/b3cd48a7c267e304ed2b02b5dfa76b042a6283b1bbb37665c4fa68ad286e2187?s=80&d=identicon",
+  "project_id": 74187743,
+  "project": {
+    "id": 74187743,
+    "name": "idp-Observ",
+    "description": "This project is an experimental observability system created to run experiments for my Bachelor Thesis(2025)",
+    "web_url": "https://gitlab.com/experimental4520136/idp-observ",
+    "avatar_url": null,
+    "git_ssh_url": "git@gitlab.com:experimental4520136/idp-observ.git",
+    "git_http_url": "https://gitlab.com/experimental4520136/idp-observ.git",
+    "namespace": "Experimental",
+    "visibility_level": 0,
+    "path_with_namespace": "experimental4520136/idp-observ",
+    "default_branch": "main",
+    "ci_config_path": "",
+    "homepage": "https://gitlab.com/experimental4520136/idp-observ",
+    "url": "git@gitlab.com:experimental4520136/idp-observ.git",
+    "ssh_url": "git@gitlab.com:experimental4520136/idp-observ.git",
+    "http_url": "https://gitlab.com/experimental4520136/idp-observ.git"
+  },
+  "commits": [
+    {
+      "id": "0d793cc0d197fbdf9ae3986883a6dbdb831fa799",
+      "message": "TE-84: update doc\n",
+      "title": "TE-84: update doc",
+      "timestamp": "2026-02-04T19:47:32+01:00",
+      "url": "https://gitlab.com/experimental4520136/idp-observ/-/commit/0d793cc0d197fbdf9ae3986883a6dbdb831fa799",
+      "author": {
+        "name": "Yvette Nartey",
+        "email": "newerkey@gmail.com"
+      },
+      "added": [],
+      "modified": [
+        "docs/experiment_workflow.md"
+      ],
+      "removed": []
+    }
+  ],
+  "total_commits_count": 1,
+  "push_options": {},
+  "repository": {
+    "name": "idp-Observ",
+    "url": "git@gitlab.com:experimental4520136/idp-observ.git",
+    "description": "This project is an experimental observability system created to run experiments for my Bachelor Thesis(2025)",
+    "homepage": "https://gitlab.com/experimental4520136/idp-observ",
+    "git_http_url": "https://gitlab.com/experimental4520136/idp-observ.git",
+    "git_ssh_url": "git@gitlab.com:experimental4520136/idp-observ.git",
+    "visibility_level": 0
+  }
+}

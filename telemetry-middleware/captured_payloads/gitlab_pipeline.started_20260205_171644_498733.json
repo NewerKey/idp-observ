@@ -1,0 +1,128 @@
+{
+  "object_kind": "pipeline",
+  "object_attributes": {
+    "id": 2308497248,
+    "iid": 94,
+    "name": null,
+    "ref": "TE-86-E3ExperimentalRun",
+    "ref_status_name": "success",
+    "tag": false,
+    "sha": "b4c9b06e96dda5139ad1fee39172d01d491877b4",
+    "before_sha": "0c2aa1ae389fcac844acc09e515ae32ae1d2de31",
+    "source": "push",
+    "status": "pending",
+    "detailed_status": "pending",
+    "stages": [
+      "build",
+      "test"
+    ],
+    "created_at": "2026-02-05 17:16:43 UTC",
+    "finished_at": null,
+    "duration": null,
+    "queued_duration": null,
+    "protected_ref": false,
+    "variables": [],
+    "url": "https://gitlab.com/experimental4520136/idp-observ/-/pipelines/2308497248"
+  },
+  "merge_request": null,
+  "user": {
+    "id": 11519149,
+    "name": "Yvette Nartey",
+    "username": "NewerKey",
+    "avatar_url": "https://secure.gravatar.com/avatar/b3cd48a7c267e304ed2b02b5dfa76b042a6283b1bbb37665c4fa68ad286e2187?s=80&d=identicon",
+    "email": "[REDACTED]"
+  },
+  "project": {
+    "id": 74187743,
+    "name": "idp-Observ",
+    "description": "This project is an experimental observability system created to run experiments for my Bachelor Thesis(2025)",
+    "web_url": "https://gitlab.com/experimental4520136/idp-observ",
+    "avatar_url": null,
+    "git_ssh_url": "git@gitlab.com:experimental4520136/idp-observ.git",
+    "git_http_url": "https://gitlab.com/experimental4520136/idp-observ.git",
+    "namespace": "Experimental",
+    "visibility_level": 0,
+    "path_with_namespace": "experimental4520136/idp-observ",
+    "default_branch": "main",
+    "ci_config_path": ""
+  },
+  "commit": {
+    "id": "b4c9b06e96dda5139ad1fee39172d01d491877b4",
+    "message": "TE-86:update doc\n",
+    "title": "TE-86:update doc",
+    "timestamp": "2026-02-05T18:16:26+01:00",
+    "url": "https://gitlab.com/experimental4520136/idp-observ/-/commit/b4c9b06e96dda5139ad1fee39172d01d491877b4",
+    "author": {
+      "name": "Yvette Nartey",
+      "email": "newerkey@gmail.com"
+    }
+  },
+  "builds": [
+    {
+      "id": 13005946337,
+      "stage": "test",
+      "name": "test-middleware",
+      "status": "created",
+      "created_at": "2026-02-05 17:16:43 UTC",
+      "started_at": null,
+      "finished_at": null,
+      "duration": null,
+      "queued_duration": null,
+      "failure_reason": null,
+      "when": "on_success",
+      "manual": false,
+      "allow_failure": false,
+      "user": {
+        "id": 11519149,
+        "name": "Yvette Nartey",
+        "username": "NewerKey",
+        "avatar_url": "https://secure.gravatar.com/avatar/b3cd48a7c267e304ed2b02b5dfa76b042a6283b1bbb37665c4fa68ad286e2187?s=80&d=identicon",
+        "email": "[REDACTED]"
+      },
+      "runner": null,
+      "artifacts_file": {
+        "filename": null,
+        "size": null
+      },
+      "environment": null
+    },
+    {
+      "id": 13005946333,
+      "stage": "build",
+      "name": "build-job",
+      "status": "running",
+      "created_at": "2026-02-05 17:16:43 UTC",
+      "started_at": "2026-02-05 17:16:43 UTC",
+      "finished_at": null,
+      "duration": 0.140897143,
+      "queued_duration": 0.266498,
+      "failure_reason": null,
+      "when": "on_success",
+      "manual": false,
+      "allow_failure": false,
+      "user": {
+        "id": 11519149,
+        "name": "Yvette Nartey",
+        "username": "NewerKey",
+        "avatar_url": "https://secure.gravatar.com/avatar/b3cd48a7c267e304ed2b02b5dfa76b042a6283b1bbb37665c4fa68ad286e2187?s=80&d=identicon",
+        "email": "[REDACTED]"
+      },
+      "runner": {
+        "id": 12270857,
+        "description": "4-green.saas-linux-small-amd64.runners-manager.gitlab.com/default",
+        "runner_type": "instance_type",
+        "active": true,
+        "is_shared": true,
+        "tags": [
+          "saas-linux-small-amd64",
+          "gitlab--duo"
+        ]
+      },
+      "artifacts_file": {
+        "filename": null,
+        "size": null
+      },
+      "environment": null
+    }
+  ]
+}

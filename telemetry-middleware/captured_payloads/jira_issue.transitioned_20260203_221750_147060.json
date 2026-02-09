@@ -1,0 +1,189 @@
+{
+  "timestamp": 1770157069556,
+  "webhookEvent": "jira:issue_updated",
+  "issue_event_type_name": "issue_generic",
+  "user": {
+    "self": "https://thesis-experiment.atlassian.net/rest/api/2/user?accountId=623879e4866b810069e272f8",
+    "accountId": "623879e4866b810069e272f8",
+    "avatarUrls": {
+      "48x48": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+      "24x24": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+      "16x16": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+      "32x32": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png"
+    },
+    "displayName": "Yvette Nuerkie Nartey",
+    "active": true,
+    "timeZone": "Europe/Berlin",
+    "accountType": "atlassian"
+  },
+  "issue": {
+    "id": "10756",
+    "self": "https://thesis-experiment.atlassian.net/rest/api/2/issue/10756",
+    "key": "TE-82",
+    "fields": {
+      "statuscategorychangedate": "2026-02-03T23:17:49.557+0100",
+      "issuetype": {
+        "self": "https://thesis-experiment.atlassian.net/rest/api/2/issuetype/10037",
+        "id": "10037",
+        "description": "Stories track functionality or features expressed as user goals.",
+        "iconUrl": "https://thesis-experiment.atlassian.net/rest/api/2/universal_avatar/view/type/issuetype/avatar/10315?size=medium",
+        "name": "Story",
+        "subtask": false,
+        "avatarId": 10315,
+        "entityId": "a78198d6-346b-4443-8518-1db1cd6836e9",
+        "hierarchyLevel": 0
+      },
+      "components": [],
+      "timespent": null,
+      "timeoriginalestimate": null,
+      "project": {
+        "self": "https://thesis-experiment.atlassian.net/rest/api/2/project/10033",
+        "id": "10033",
+        "key": "TE",
+        "name": "Thesis Experiment",
+        "projectTypeKey": "software",
+        "simplified": true,
+        "avatarUrls": {
+          "48x48": "https://thesis-experiment.atlassian.net/rest/api/2/universal_avatar/view/type/project/avatar/10422",
+          "24x24": "https://thesis-experiment.atlassian.net/rest/api/2/universal_avatar/view/type/project/avatar/10422?size=small",
+          "16x16": "https://thesis-experiment.atlassian.net/rest/api/2/universal_avatar/view/type/project/avatar/10422?size=xsmall",
+          "32x32": "https://thesis-experiment.atlassian.net/rest/api/2/universal_avatar/view/type/project/avatar/10422?size=medium"
+        }
+      },
+      "description": null,
+      "fixVersions": [],
+      "customfield_10033": null,
+      "statusCategory": {
+        "self": "https://thesis-experiment.atlassian.net/rest/api/2/statuscategory/4",
+        "id": 4,
+        "key": "indeterminate",
+        "colorName": "yellow",
+        "name": "In Progress"
+      },
+      "aggregatetimespent": null,
+      "resolution": null,
+      "timetracking": {},
+      "customfield_10015": null,
+      "security": null,
+      "attachment": [],
+      "aggregatetimeestimate": null,
+      "resolutiondate": null,
+      "workratio": -1,
+      "summary": "C2 ControlRun",
+      "issuerestriction": {
+        "issuerestrictions": {},
+        "shouldDisplay": true
+      },
+      "lastViewed": "2026-02-03T23:16:46.880+0100",
+      "watches": {
+        "self": "https://thesis-experiment.atlassian.net/rest/api/2/issue/TE-82/watchers",
+        "watchCount": 1,
+        "isWatching": true
+      },
+      "creator": {
+        "self": "https://thesis-experiment.atlassian.net/rest/api/2/user?accountId=623879e4866b810069e272f8",
+        "accountId": "623879e4866b810069e272f8",
+        "avatarUrls": {
+          "48x48": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+          "24x24": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+          "16x16": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+          "32x32": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png"
+        },
+        "displayName": "Yvette Nuerkie Nartey",
+        "active": true,
+        "timeZone": "Europe/Berlin",
+        "accountType": "atlassian"
+      },
+      "subtasks": [],
+      "created": "2026-02-03T23:16:36.551+0100",
+      "reporter": {
+        "self": "https://thesis-experiment.atlassian.net/rest/api/2/user?accountId=623879e4866b810069e272f8",
+        "accountId": "623879e4866b810069e272f8",
+        "avatarUrls": {
+          "48x48": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+          "24x24": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+          "16x16": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+          "32x32": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png"
+        },
+        "displayName": "Yvette Nuerkie Nartey",
+        "active": true,
+        "timeZone": "Europe/Berlin",
+        "accountType": "atlassian"
+      },
+      "customfield_10021": null,
+      "customfield_10000": "{}",
+      "aggregateprogress": {
+        "progress": 0,
+        "total": 0
+      },
+      "priority": {
+        "self": "https://thesis-experiment.atlassian.net/rest/api/2/priority/3",
+        "iconUrl": "https://thesis-experiment.atlassian.net/images/icons/priorities/medium_new.svg",
+        "name": "Medium",
+        "id": "3"
+      },
+      "customfield_10001": null,
+      "labels": [],
+      "customfield_10017": null,
+      "environment": null,
+      "customfield_10019": "0|i000l3:",
+      "timeestimate": null,
+      "aggregatetimeoriginalestimate": null,
+      "versions": [],
+      "duedate": null,
+      "progress": {
+        "progress": 0,
+        "total": 0
+      },
+      "issuelinks": [],
+      "votes": {
+        "self": "https://thesis-experiment.atlassian.net/rest/api/2/issue/TE-82/votes",
+        "votes": 0,
+        "hasVoted": false
+      },
+      "assignee": {
+        "self": "https://thesis-experiment.atlassian.net/rest/api/2/user?accountId=623879e4866b810069e272f8",
+        "accountId": "623879e4866b810069e272f8",
+        "avatarUrls": {
+          "48x48": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+          "24x24": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+          "16x16": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png",
+          "32x32": "https://secure.gravatar.com/avatar/f2b86f0296f34c219b38f53caa720951?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FYN-0.png"
+        },
+        "displayName": "Yvette Nuerkie Nartey",
+        "active": true,
+        "timeZone": "Europe/Berlin",
+        "accountType": "atlassian"
+      },
+      "updated": "2026-02-03T23:17:49.556+0100",
+      "status": {
+        "self": "https://thesis-experiment.atlassian.net/rest/api/2/status/10034",
+        "description": "",
+        "iconUrl": "https://thesis-experiment.atlassian.net/",
+        "name": "In Progress",
+        "id": "10034",
+        "statusCategory": {
+          "self": "https://thesis-experiment.atlassian.net/rest/api/2/statuscategory/4",
+          "id": 4,
+          "key": "indeterminate",
+          "colorName": "yellow",
+          "name": "In Progress"
+        }
+      }
+    }
+  },
+  "changelog": {
+    "id": "11542",
+    "items": [
+      {
+        "field": "status",
+        "fieldtype": "jira",
+        "fieldId": "status",
+        "from": "10033",
+        "fromString": "To Do",
+        "to": "10034",
+        "toString": "In Progress"
+      }
+    ]
+  }
+}
