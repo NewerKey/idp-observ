@@ -1,0 +1,181 @@
+{
+  "object_kind": "pipeline",
+  "object_attributes": {
+    "id": 2303675689,
+    "iid": 79,
+    "name": null,
+    "ref": "main",
+    "ref_status_name": "success",
+    "tag": false,
+    "sha": "b20cf95e6f22a06b68e801b69e81fa5728f9f7bd",
+    "before_sha": "cb867eebe99ee576f8192011c20e7ada7d09c813",
+    "source": "push",
+    "status": "success",
+    "detailed_status": "passed",
+    "stages": [
+      "build",
+      "test",
+      "deploy"
+    ],
+    "created_at": "2026-02-03T19:03:55.992Z",
+    "finished_at": "2026-02-03T19:05:05.186Z",
+    "duration": 64,
+    "queued_duration": 1,
+    "protected_ref": true,
+    "variables": [],
+    "url": "https://gitlab.com/experimental4520136/idp-observ/-/pipelines/2303675689"
+  },
+  "merge_request": null,
+  "user": {
+    "id": 11519149,
+    "name": "Yvette Nartey",
+    "username": "NewerKey",
+    "avatar_url": "https://secure.gravatar.com/avatar/b3cd48a7c267e304ed2b02b5dfa76b042a6283b1bbb37665c4fa68ad286e2187?s=80&d=identicon",
+    "email": "[REDACTED]"
+  },
+  "project": {
+    "id": 74187743,
+    "name": "idp-Observ",
+    "description": "This project is an experimental observability system created to run experiments for my Bachelor Thesis(2025)",
+    "web_url": "https://gitlab.com/experimental4520136/idp-observ",
+    "avatar_url": null,
+    "git_ssh_url": "git@gitlab.com:experimental4520136/idp-observ.git",
+    "git_http_url": "https://gitlab.com/experimental4520136/idp-observ.git",
+    "namespace": "Experimental",
+    "visibility_level": 0,
+    "path_with_namespace": "experimental4520136/idp-observ",
+    "default_branch": "main",
+    "ci_config_path": ""
+  },
+  "commit": {
+    "id": "b20cf95e6f22a06b68e801b69e81fa5728f9f7bd",
+    "message": "Merge branch 'TE-80-C2ControlRun' into 'main'\n\nTE-80-update doc\n\nCloses TE-80\n\nSee merge request experimental4520136/idp-observ!42",
+    "title": "Merge branch 'TE-80-C2ControlRun' into 'main'",
+    "timestamp": "2026-02-03T19:02:45+00:00",
+    "url": "https://gitlab.com/experimental4520136/idp-observ/-/commit/b20cf95e6f22a06b68e801b69e81fa5728f9f7bd",
+    "author": {
+      "name": "Yvette Nartey",
+      "email": "newerkey@gmail.com"
+    }
+  },
+  "builds": [
+    {
+      "id": 12973521727,
+      "stage": "test",
+      "name": "test-middleware",
+      "status": "success",
+      "created_at": "2026-02-03T19:03:56.041Z",
+      "started_at": "2026-02-03T19:04:15.790Z",
+      "finished_at": "2026-02-03T19:04:46.130Z",
+      "duration": 30.339849,
+      "queued_duration": 0.606121,
+      "failure_reason": null,
+      "when": "on_success",
+      "manual": false,
+      "allow_failure": false,
+      "user": {
+        "id": 11519149,
+        "name": "Yvette Nartey",
+        "username": "NewerKey",
+        "avatar_url": "https://secure.gravatar.com/avatar/b3cd48a7c267e304ed2b02b5dfa76b042a6283b1bbb37665c4fa68ad286e2187?s=80&d=identicon",
+        "email": "[REDACTED]"
+      },
+      "runner": {
+        "id": 12270859,
+        "description": "5-green.saas-linux-small-amd64.runners-manager.gitlab.com/default",
+        "runner_type": "instance_type",
+        "active": true,
+        "is_shared": true,
+        "tags": [
+          "gitlab--duo",
+          "saas-linux-small-amd64"
+        ]
+      },
+      "artifacts_file": {
+        "filename": null,
+        "size": null
+      },
+      "environment": null
+    },
+    {
+      "id": 12973521729,
+      "stage": "deploy",
+      "name": "deploy-prod",
+      "status": "success",
+      "created_at": "2026-02-03T19:03:56.061Z",
+      "started_at": "2026-02-03T19:04:47.331Z",
+      "finished_at": "2026-02-03T19:05:04.766Z",
+      "duration": 17.434432,
+      "queued_duration": 0.136984,
+      "failure_reason": null,
+      "when": "on_success",
+      "manual": false,
+      "allow_failure": false,
+      "user": {
+        "id": 11519149,
+        "name": "Yvette Nartey",
+        "username": "NewerKey",
+        "avatar_url": "https://secure.gravatar.com/avatar/b3cd48a7c267e304ed2b02b5dfa76b042a6283b1bbb37665c4fa68ad286e2187?s=80&d=identicon",
+        "email": "[REDACTED]"
+      },
+      "runner": {
+        "id": 12270852,
+        "description": "3-green.saas-linux-small-amd64.runners-manager.gitlab.com/default",
+        "runner_type": "instance_type",
+        "active": true,
+        "is_shared": true,
+        "tags": [
+          "gitlab--duo",
+          "saas-linux-small-amd64"
+        ]
+      },
+      "artifacts_file": {
+        "filename": null,
+        "size": null
+      },
+      "environment": {
+        "name": "production",
+        "action": "start",
+        "deployment_tier": "production"
+      }
+    },
+    {
+      "id": 12973521725,
+      "stage": "build",
+      "name": "build-job",
+      "status": "success",
+      "created_at": "2026-02-03T19:03:56.011Z",
+      "started_at": "2026-02-03T19:03:56.951Z",
+      "finished_at": "2026-02-03T19:04:14.071Z",
+      "duration": 17.120648,
+      "queued_duration": 0.226944,
+      "failure_reason": null,
+      "when": "on_success",
+      "manual": false,
+      "allow_failure": false,
+      "user": {
+        "id": 11519149,
+        "name": "Yvette Nartey",
+        "username": "NewerKey",
+        "avatar_url": "https://secure.gravatar.com/avatar/b3cd48a7c267e304ed2b02b5dfa76b042a6283b1bbb37665c4fa68ad286e2187?s=80&d=identicon",
+        "email": "[REDACTED]"
+      },
+      "runner": {
+        "id": 12270859,
+        "description": "5-green.saas-linux-small-amd64.runners-manager.gitlab.com/default",
+        "runner_type": "instance_type",
+        "active": true,
+        "is_shared": true,
+        "tags": [
+          "gitlab--duo",
+          "saas-linux-small-amd64"
+        ]
+      },
+      "artifacts_file": {
+        "filename": "artifacts.zip",
+        "size": 444
+      },
+      "environment": null
+    }
+  ]
+}
