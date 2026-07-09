@@ -10,6 +10,7 @@ from app.services.payload_service import (
     validate_gitlab_payload,
     validate_jira_payload,
 )
+from app.services.webhook_auth import verify_gitlab_token, verify_jira_secret
 from app.services.webhooks_processor import process_webhook_event
 from app.services.state_manager import get_state_manager
 
@@ -47,6 +48,10 @@ async def receive_jira_webhook(
     Receive and validate Jira webhook, then process in background.
     Returns 200 immediately to prevent timeout.
     """
+    if not verify_jira_secret(request):
+        logger.warning("Rejected Jira webhook: missing or invalid shared secret")
+        raise HTTPException(status_code=401, detail="Invalid webhook secret")
+
     try:
         payload = await request.json()
     except Exception:
@@ -77,6 +82,10 @@ async def receive_gitlab_webhook(
     Receive and validate GitLab webhook, then process in background.
     Returns 200 immediately to prevent timeout.
     """
+    if not verify_gitlab_token(request):
+        logger.warning("Rejected GitLab webhook: missing or invalid X-Gitlab-Token")
+        raise HTTPException(status_code=401, detail="Invalid webhook token")
+
     try:
         payload = await request.json()
     except Exception:

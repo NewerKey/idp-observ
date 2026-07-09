@@ -6,6 +6,8 @@ from Jira and GitLab without traditional trace context propagation.
 """
 
 import hashlib
+import hmac
+import os
 import re
 import uuid
 import random
@@ -21,14 +23,18 @@ JIRA_KEY_PATTERN = re.compile(r'([a-zA-Z][a-zA-Z0-9]+-\d+)\b')
 def generate_trace_id(jira_key: Optional[str]) -> str:
     """
     Generate a deterministic TraceID from a Jira issue key.
-    Algorithm: MD5(normalized_key) -> 32 hex chars (128-bit)
+    Algorithm: HMAC-SHA256(secret, normalized_key), truncated to 32 hex chars
+    (128-bit) to stay a valid OTel trace ID. Keying the hash (vs. plain MD5)
+    means the ID can't be reconstructed by anyone who doesn't hold the secret.
     """
     if not jira_key:
         return format(random.getrandbits(128), '032x')
-        
+
     try:
+        secret = os.getenv("TRACE_ID_HMAC_SECRET", "trace_id_hmac_secret_change_me").encode("utf-8")
         normalized_key = jira_key.strip().lower()
-        return hashlib.md5(normalized_key.encode("utf-8"), usedforsecurity=False).hexdigest()
+        digest = hmac.new(secret, normalized_key.encode("utf-8"), hashlib.sha256).hexdigest()
+        return digest[:32]
     except Exception as e:
         logger.error(f"Failed to generate trace ID for {jira_key}: {e}")
         return format(random.getrandbits(128), '032x')

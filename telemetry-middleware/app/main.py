@@ -2,8 +2,8 @@
 Telemetry Middleware - Main Application Entry Point
 
 This FastAPI application receives webhook events from Jira and GitLab,
-applies deterministic correlation (TraceID = MD5(JiraKey)), and exports
-unified observability signals to Jaeger and Prometheus.
+applies deterministic correlation (TraceID = HMAC-SHA256(secret, JiraKey)), and
+exports unified observability signals to Jaeger and Prometheus.
 """
 import logging
 import os

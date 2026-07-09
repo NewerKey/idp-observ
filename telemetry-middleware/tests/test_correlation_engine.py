@@ -67,8 +67,23 @@ class TestDeterministicTraceID:
         """
         trace_id_upper = generate_trace_id("TEST-42")
         trace_id_lower = generate_trace_id("test-42")
-        
+
         assert trace_id_upper == trace_id_lower, "System should handle case variations gracefully"
+
+    def test_trace_id_is_keyed_not_just_hashed(self, monkeypatch):
+        """
+        SECURITY HARDENING: Trace IDs must depend on a secret (HMAC), not just
+        the Jira key. Changing the secret must change the Trace ID for the same
+        key — otherwise it's a plain hash and guessable from the key alone.
+        """
+        monkeypatch.setenv("TRACE_ID_HMAC_SECRET", "secret-one")
+        trace_id_secret_one = generate_trace_id("TEST-42")
+
+        monkeypatch.setenv("TRACE_ID_HMAC_SECRET", "secret-two")
+        trace_id_secret_two = generate_trace_id("TEST-42")
+
+        assert trace_id_secret_one != trace_id_secret_two, \
+            "Trace ID must be keyed — same Jira key, different secret, must hash differently"
 
 
 # Span ID Generation Tests (Kept as is)

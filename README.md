@@ -217,8 +217,8 @@ To generate a coverage report inside the container:
 This is a validated **proof-of-concept**, scoped to a happy-path workflow. Known boundaries (and the production path):
 
 - **State is in-memory** — a container restart loses Lead Time data. *Next:* Redis or SQLite/PostgreSQL persistence.
-- **MD5 hashing** — fast but collision-prone at massive scale, and predictable. *Next:* salted **HMAC-SHA256** for uniqueness + unguessable IDs.
-- **No webhook auth** — accepts any JSON. *Next:* HMAC signature verification on inbound webhooks.
+- **Trace-ID hashing — resolved.** Trace IDs are now keyed with **HMAC-SHA256** (`TRACE_ID_HMAC_SECRET`), truncated to 128 bits for OTel compatibility, instead of plain MD5 — unguessable without the secret, not just collision-resistant. *(The experiment above was measured against MD5; only the hashing algorithm changed, not the correlation technique or its results.)*
+- **Webhook auth — resolved, with a correction.** The original "Next: HMAC signature verification" line was imprecise — Jira and GitLab don't authenticate webhooks the same way. GitLab sends a static secret in `X-Gitlab-Token` (a shared-secret compare, not a cryptographic signature); Jira Cloud's built-in webhooks have no signing mechanism at all, so a custom `X-Webhook-Secret` header (set via a Jira Automation rule) fills that gap. Both are now enforced — unauthenticated requests get a `401`.
 - **Entirely local study** — the full stack ran in Docker Compose on one machine; the deployment target was the GitLab artifact repo, not a live cloud. No cloud-platform deployment was validated. *Next:* real deploys to AWS/GCP/Azure/Kubernetes.
 - **Depends on developer discipline** — the Jira key must appear in the branch/commit. *Next:* git-hook / CI validation to enforce it.
 - **2 of 4 DORA metrics** (LTC, DF). *Next:* Change Failure Rate + MTTR via failure/recovery tracking.
