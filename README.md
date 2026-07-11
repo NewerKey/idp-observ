@@ -29,7 +29,7 @@ The practical consequence: you cannot automatically measure the DORA metrics tha
 Instead of relying on propagated (random) trace IDs, the middleware derives the Trace ID **deterministically from a business identifier** — the Jira issue key. Any event that references the same key (a Jira update, a commit on a `TE-123-*` branch, a pipeline, a deployment) hashes to the **same 128-bit Trace ID** and therefore lands in the **same trace** — even when the events occur days apart on different infrastructure.
 
 ```
-Trace ID = MD5( normalize(jira_issue_key) )      # e.g. "TE-123" → stable 128-bit ID
+Trace ID = HMAC-SHA256( TRACE_ID_HMAC_SECRET, normalize(jira_issue_key) )[:32 hex chars]  # e.g. "TE-123" → stable 128-bit ID, unguessable without the secret
 Span ID  = random UUID                            # uniqueness per event
 ```
 

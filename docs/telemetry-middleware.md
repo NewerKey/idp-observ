@@ -16,7 +16,7 @@ The Telemetry Middleware is a Python FastAPI application that serves as the brid
 │   │   ├── health.py           # Health Checks (Liveness/Readiness)
 │   │   └── webhooks.py         # HTTP Ingestion & Validation
 │   ├── schemas
-│   │   ├── correlation_engine.py # Core: Deterministic ID Generation (MD5)
+│   │   ├── correlation_engine.py # Core: Deterministic ID Generation (HMAC-SHA256)
 │   │   ├── mappers.py          # Logic: Cleaning & Mapping Raw JSON
 │   │   ├── span_factory.py     # Factory: OTel Span Creation & Context Injection
 │   │   └── unified_schema.py   # Data: UnifiedEvent Dataclass
@@ -71,7 +71,7 @@ The application is structured hierarchically, with the `main.py` entry point del
 
 - **Mapping**: `schemas/mappers.py` parses the payload to extract the **Jira Key** (e.g., `TE-123`).
 
-- **Correlation**: `schemas/correlation_engine.py` hashes the Jira Key (MD5) to generate the **Deterministic Trace ID**.
+- **Correlation**: `schemas/correlation_engine.py` hashes the Jira Key (keyed HMAC-SHA256, via `TRACE_ID_HMAC_SECRET`) to generate the **Deterministic Trace ID**.
 
 - **Tracing**: `schemas/span_factory.py` injects this ID into the OpenTelemetry Context and starts the Span.
 
